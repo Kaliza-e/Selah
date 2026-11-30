@@ -402,14 +402,14 @@ export function isSafeExternalUrl(targetUrl: string): boolean {
 export function setupSecurityHeaders(): void {
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     const connectSrc = isDev
-      ? "connect-src 'self' blob: data: ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:* https://fonts.googleapis.com https://fonts.gstatic.com"
-      : "connect-src 'self' blob: data: https://fonts.googleapis.com https://fonts.gstatic.com"
+      ? "connect-src 'self' blob: data: ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*"
+      : "connect-src 'self' blob: data:"
 
     const csp = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' blob:",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "font-src 'self' https://fonts.gstatic.com data:",
+      "style-src 'self' 'unsafe-inline'",
+      "font-src 'self' data:",
       "img-src 'self' data: blob:",
       "worker-src 'self' blob:",
       connectSrc,

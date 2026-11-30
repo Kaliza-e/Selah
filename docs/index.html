@@ -10,10 +10,15 @@
   <meta property="og:title" content="Selah — Desktop Timetable & Daily Planner" />
   <meta property="og:description" content="Focused personal desktop companion with smart free-time suggestions, multi-format timetable parsing, and offline SQLite persistence." />
   <meta property="og:type" content="website" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
   <style>
+    @font-face {
+      font-family: 'Afacad';
+      font-style: normal;
+      font-weight: 400 700;
+      font-display: swap;
+      src: url('./Afacad-latin.woff2') format('woff2');
+    }
+
     :root {
       --bg: #090e1a;
       --card-bg: rgba(20, 26, 46, 0.75);
@@ -24,9 +29,7 @@
       --accent-cyan: #38bdf8;
       --text: #f1f5f9;
       --text-muted: #94a3b8;
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --font-serif: 'Playfair Display', Georgia, serif;
-      --font-handwriting: 'Caveat', cursive;
+      --font-sans: 'Afacad', sans-serif;
     }
 
     * {
@@ -93,7 +96,7 @@
 
     .logo-title {
       font-size: 1.25rem;
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: -0.02em;
       background: linear-gradient(to right, #ffffff, #c7d2fe);
       -webkit-background-clip: text;
@@ -159,7 +162,7 @@
 
     h1 {
       font-size: clamp(2.5rem, 5vw, 4rem);
-      font-weight: 800;
+      font-weight: 700;
       line-height: 1.15;
       letter-spacing: -0.03em;
       margin-bottom: 20px;
@@ -169,7 +172,7 @@
     }
 
     .hero-verse {
-      font-family: var(--font-serif);
+      font-family: var(--font-sans);
       font-style: italic;
       font-size: 1.25rem;
       color: #cbd5e1;
@@ -381,7 +384,7 @@
 
     .section-title {
       font-size: 2.25rem;
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: -0.02em;
       margin-bottom: 12px;
       color: #ffffff;

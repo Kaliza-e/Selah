@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx'
+import afacadFontDataUri from '../renderer/src/assets/fonts/Afacad-latin.woff2?inline'
 import { ScheduleEvent, ScheduleCategory } from './db'
 import { APP_CONFIG } from '../shared/appConfig'
 import { CandidateScheduleEvent, inferCategory } from './importers/schedulePipeline'
@@ -332,12 +333,19 @@ export function generatePrintableHtml(
   <meta charset="utf-8">
   <title>${escapeHtml(title)}</title>
   <style>
+    @font-face {
+      font-family: 'Afacad';
+      font-style: normal;
+      font-weight: 400 700;
+      font-display: swap;
+      src: url('${afacadFontDataUri}') format('woff2');
+    }
     @page {
       size: A4 portrait;
       margin: 15mm;
     }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-family: 'Afacad', sans-serif;
       color: #1e293b;
       margin: 0;
       padding: 0;
@@ -357,7 +365,7 @@ export function generatePrintableHtml(
     }
     .brand-title {
       font-size: 20pt;
-      font-weight: 800;
+      font-weight: 700;
       color: #7c3aed;
       margin: 0;
     }

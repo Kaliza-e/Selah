@@ -43,7 +43,7 @@ export class ErrorBoundary extends React.Component<
             padding: 24,
             background: '#0b1020',
             color: '#f8fafc',
-            fontFamily: 'system-ui, -apple-system, sans-serif'
+            fontFamily: 'var(--font-sans)'
           }}
         >
           <div

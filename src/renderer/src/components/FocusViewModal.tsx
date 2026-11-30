@@ -433,8 +433,8 @@ export function FocusViewModal({
           <div
             style={{
               fontSize: 38,
-              fontWeight: 800,
-              fontFamily: 'monospace',
+              fontWeight: 700,
+              fontFamily: 'var(--font-sans)',
               letterSpacing: '1px',
               color: '#ffffff',
               textShadow: isRunning ? '0 0 15px rgba(139, 92, 246, 0.8)' : 'none'

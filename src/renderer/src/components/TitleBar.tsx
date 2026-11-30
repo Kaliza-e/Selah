@@ -124,7 +124,7 @@ export function TitleBar({
             <span style={{ maxWidth: 95, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {activeTimer.task_title || 'Focus'}
             </span>
-            <span style={{ fontFamily: 'monospace', fontWeight: 700 }}>
+            <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 700 }}>
               {activeTimer.is_pomodoro
                 ? formatMiniTimer(
                     Math.max(
