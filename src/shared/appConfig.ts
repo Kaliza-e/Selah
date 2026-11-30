@@ -2,7 +2,7 @@ export const APP_CONFIG = {
   name: 'Selah',
   appId: 'com.selah.desktop',
   description: 'Selah — Focused desktop planner, calendar, and companion',
-  version: '0.3.7',
+  version: '0.3.8',
   databaseName: 'selah.sqlite',
   userDataDir: 'selah',
   userDataDevDir: 'selah-dev',
