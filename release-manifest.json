@@ -1,111 +1,111 @@
 {
-  "tag_name": "v0.3.9",
-  "name": "Selah 0.3.9",
-  "published_at": "2026-11-30T20:05:29.805Z",
-  "html_url": "https://github.com/Kaliza-e/Selah/releases/tag/v0.3.9",
-  "body": "- Increase Afacad text size in desktop app",
+  "tag_name": "v0.3.10",
+  "name": "Selah 0.3.10",
+  "published_at": "2026-12-13T21:25:23.056Z",
+  "html_url": "https://github.com/Kaliza-e/Selah/releases/tag/v0.3.10",
+  "body": "- feat: Selah 2.0 core reliability, custom UI controls, Selah Moments refinement, and global background fix",
   "prerelease": false,
   "sha256sums": {
-    "Selah-Portable-0.3.9-x64.exe": "12abf31016292330725d16aa68b3a288cb65b7b1fe48cddce3f0bbb54bf6b178",
-    "Selah-Setup-0.3.9-x64.exe": "2a89f4f0f90a6668e4d2616fdd694506207e9c98be03efc46b0c34a2ce3561a9",
-    "Selah-0.3.9-arm64.dmg": "b23422fee8e7bbf1daa653acfb408e00029bc5dd98c2c6ec7680c5347ab1a026",
-    "Selah-0.3.9-x64.dmg": "4ebd8dd89509c24957c9fb4b32b51eb9aac129a3b69dfbe316dee35e567ea499",
-    "Selah-0.3.9-arm64.zip": "0633d4af3df741b1444fff00e02f3a1536399f3364fc1a5791b2bfbb92cf2934",
-    "Selah-0.3.9-x64.zip": "1dd49e2683fd2af471b36a23f5bcc77730c17f884506e2fe67d1552cfa4dd050",
-    "selah-0.3.9-x86_64.AppImage": "ea7b5e5d593b17f36ff69fb134b0abde53113cdb98f881eea8d05d81f69dd2b5",
-    "selah-0.3.9-amd64.deb": "21866812adb5bf88c29c910c2a2707aef603bf0f348ff854abe6ba1c984bbb7c",
-    "selah-0.3.9-x86_64.rpm": "337da29303866c407513e2e220dc912a3c205bfc7654a802b1f8f6095d1d80a3"
+    "Selah-Portable-0.3.10-x64.exe": "e9376ad44852413441c170db0a2871a53a0651c39cb3921765ed4ff3d0a6a52f",
+    "Selah-Setup-0.3.10-x64.exe": "12fd55609e4ff95444495dd45285d69313fefd5f6fc406719b045ff473084882",
+    "Selah-0.3.10-arm64.dmg": "3671a67cab3ea0b350d852976b8df7b78a7fc2fd3de485cd7ae3370b23656e11",
+    "Selah-0.3.10-x64.dmg": "f2cce8a830e79868f42e151b850d327ffaacadb477a056800245f75f20889abf",
+    "Selah-0.3.10-arm64.zip": "cdfaf7379bfca0f534f5c33b1eb63206a56b3f44aebd9394540d07c522c2931b",
+    "Selah-0.3.10-x64.zip": "550a84c1641c8b536b1807aefc312013411ab90fa4566c6a53a9f4de046089c0",
+    "selah-0.3.10-x86_64.AppImage": "6b9847d6092dce44e731f1d963d4dcffc112a6fd3d850248d50638c8b4de2fbf",
+    "selah-0.3.10-amd64.deb": "26acf0bf3724a57da95b72d443b11b8e1cad0cff2dbbf95b60f4d3c72c5e047a",
+    "selah-0.3.10-x86_64.rpm": "3674962ce4baab7d4f69684d6d3f67336b2f5aa0394671491dc8619385009d3f"
   },
   "assets": [
     {
       "id": 1,
       "name": "SHA256SUMS.txt",
-      "size": 806,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/SHA256SUMS.txt"
+      "size": 815,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/SHA256SUMS.txt"
     },
     {
       "id": 2,
-      "name": "Selah-0.3.9-arm64.dmg",
-      "size": 133065370,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/Selah-0.3.9-arm64.dmg"
+      "name": "Selah-0.3.10-arm64.dmg",
+      "size": 134597702,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/Selah-0.3.10-arm64.dmg"
     },
     {
       "id": 3,
-      "name": "Selah-0.3.9-arm64.dmg.blockmap",
-      "size": 139941,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/Selah-0.3.9-arm64.dmg.blockmap"
+      "name": "Selah-0.3.10-arm64.dmg.blockmap",
+      "size": 142548,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/Selah-0.3.10-arm64.dmg.blockmap"
     },
     {
       "id": 4,
-      "name": "Selah-0.3.9-arm64.zip",
-      "size": 128040186,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/Selah-0.3.9-arm64.zip"
+      "name": "Selah-0.3.10-arm64.zip",
+      "size": 129127502,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/Selah-0.3.10-arm64.zip"
     },
     {
       "id": 5,
-      "name": "Selah-0.3.9-arm64.zip.blockmap",
-      "size": 134176,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/Selah-0.3.9-arm64.zip.blockmap"
+      "name": "Selah-0.3.10-arm64.zip.blockmap",
+      "size": 134989,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/Selah-0.3.10-arm64.zip.blockmap"
     },
     {
       "id": 6,
-      "name": "Selah-0.3.9-x64.dmg",
-      "size": 137607515,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/Selah-0.3.9-x64.dmg"
+      "name": "Selah-0.3.10-x64.dmg",
+      "size": 139192745,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/Selah-0.3.10-x64.dmg"
     },
     {
       "id": 7,
-      "name": "Selah-0.3.9-x64.dmg.blockmap",
-      "size": 145127,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/Selah-0.3.9-x64.dmg.blockmap"
+      "name": "Selah-0.3.10-x64.dmg.blockmap",
+      "size": 146564,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/Selah-0.3.10-x64.dmg.blockmap"
     },
     {
       "id": 8,
-      "name": "Selah-0.3.9-x64.zip",
-      "size": 132667394,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/Selah-0.3.9-x64.zip"
+      "name": "Selah-0.3.10-x64.zip",
+      "size": 133754693,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/Selah-0.3.10-x64.zip"
     },
     {
       "id": 9,
-      "name": "Selah-0.3.9-x64.zip.blockmap",
-      "size": 139358,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/Selah-0.3.9-x64.zip.blockmap"
+      "name": "Selah-0.3.10-x64.zip.blockmap",
+      "size": 141024,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/Selah-0.3.10-x64.zip.blockmap"
     },
     {
       "id": 10,
-      "name": "Selah-Portable-0.3.9-x64.exe",
-      "size": 104840367,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/Selah-Portable-0.3.9-x64.exe"
+      "name": "Selah-Portable-0.3.10-x64.exe",
+      "size": 105764977,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/Selah-Portable-0.3.10-x64.exe"
     },
     {
       "id": 11,
-      "name": "Selah-Setup-0.3.9-x64.exe",
-      "size": 105088974,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/Selah-Setup-0.3.9-x64.exe"
+      "name": "Selah-Setup-0.3.10-x64.exe",
+      "size": 106108737,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/Selah-Setup-0.3.10-x64.exe"
     },
     {
       "id": 12,
-      "name": "Selah-Setup-0.3.9-x64.exe.blockmap",
-      "size": 109240,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/Selah-Setup-0.3.9-x64.exe.blockmap"
+      "name": "Selah-Setup-0.3.10-x64.exe.blockmap",
+      "size": 110339,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/Selah-Setup-0.3.10-x64.exe.blockmap"
     },
     {
       "id": 13,
-      "name": "selah-0.3.9-amd64.deb",
-      "size": 88348058,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/selah-0.3.9-amd64.deb"
+      "name": "selah-0.3.10-amd64.deb",
+      "size": 88626170,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/selah-0.3.10-amd64.deb"
     },
     {
       "id": 14,
-      "name": "selah-0.3.9-x86_64.AppImage",
-      "size": 143296976,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/selah-0.3.9-x86_64.AppImage"
+      "name": "selah-0.3.10-x86_64.AppImage",
+      "size": 143887433,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/selah-0.3.10-x86_64.AppImage"
     },
     {
       "id": 15,
-      "name": "selah-0.3.9-x86_64.rpm",
-      "size": 88401061,
-      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.9/selah-0.3.9-x86_64.rpm"
+      "name": "selah-0.3.10-x86_64.rpm",
+      "size": 88874561,
+      "browser_download_url": "https://github.com/Kaliza-e/Selah/releases/download/v0.3.10/selah-0.3.10-x86_64.rpm"
     }
   ]
 }
