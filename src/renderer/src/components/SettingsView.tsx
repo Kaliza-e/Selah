@@ -14,6 +14,9 @@ import {
   Download,
   CheckCircle2
 } from 'lucide-react'
+import { SelahSelect } from './ui/SelahSelect'
+import { SelahTimePicker } from './ui/SelahTimePicker'
+import { BackgroundPersonalizationPanel, BackgroundPreferences } from './BackgroundPersonalizationPanel'
 
 export type AccentColorId = 'violet' | 'indigo' | 'blue' | 'emerald' | 'rose' | 'amber'
 
@@ -39,6 +42,8 @@ interface SettingsViewProps {
   onUiScaleChange: (scale: '90' | '100' | '115' | '130') => void
   userName: string
   onUserNameChange: (name: string) => void
+  bgPrefs?: BackgroundPreferences
+  onChangeBgPrefs?: (next: BackgroundPreferences) => Promise<void>
   onRefreshAll: () => Promise<void>
   onShowMessage: (msg: string) => void
 }
@@ -56,6 +61,8 @@ export function SettingsView({
   onUiScaleChange,
   userName,
   onUserNameChange,
+  bgPrefs,
+  onChangeBgPrefs,
   onRefreshAll,
   onShowMessage
 }: SettingsViewProps) {
@@ -493,18 +500,32 @@ export function SettingsView({
 
           <div className="setting-toggle-row">
             <span className="setting-title">Default widget size</span>
-            <select
-              className="select-field"
-              style={{ width: 110, padding: '4px 8px', fontSize: 11.5 }}
-              value={widgetSize}
-              onChange={e => setWidgetSize(e.target.value as any)}
-            >
-              <option value="Small">Small</option>
-              <option value="Medium">Medium</option>
-              <option value="Large">Large</option>
-            </select>
+            <div style={{ width: 130 }}>
+              <SelahSelect
+                compact
+                value={widgetSize}
+                onChange={val => setWidgetSize(val as any)}
+                ariaLabel="Default widget size"
+                options={[
+                  { value: 'Small', label: 'Small' },
+                  { value: 'Medium', label: 'Medium' },
+                  { value: 'Large', label: 'Large' }
+                ]}
+              />
+            </div>
           </div>
         </div>
+
+        {/* Background & Personalization Group */}
+        {bgPrefs && onChangeBgPrefs && (
+          <div className="settings-group" style={{ paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
+            <BackgroundPersonalizationPanel
+              prefs={bgPrefs}
+              onChangePrefs={onChangeBgPrefs}
+              onShowMessage={onShowMessage}
+            />
+          </div>
+        )}
 
         {/* Notifications Group */}
         <div className="settings-group" style={{ paddingTop: 4, borderTop: '1px solid var(--border-subtle)' }}>
@@ -526,18 +547,21 @@ export function SettingsView({
 
           <div className="setting-toggle-row">
             <span className="setting-title">Reminder interval</span>
-            <select
-              className="select-field"
-              style={{ width: 120, padding: '4px 8px', fontSize: 11.5 }}
-              value={reminderInterval}
-              disabled={!notificationsEnabled}
-              onChange={e => handleIntervalChange(e.target.value)}
-            >
-              <option value="5 minutes">5 minutes</option>
-              <option value="10 minutes">10 minutes</option>
-              <option value="15 minutes">15 minutes</option>
-              <option value="30 minutes">30 minutes</option>
-            </select>
+            <div style={{ width: 140 }}>
+              <SelahSelect
+                compact
+                value={reminderInterval}
+                disabled={!notificationsEnabled}
+                onChange={handleIntervalChange}
+                ariaLabel="Reminder interval"
+                options={[
+                  { value: '5 minutes', label: '5 minutes' },
+                  { value: '10 minutes', label: '10 minutes' },
+                  { value: '15 minutes', label: '15 minutes' },
+                  { value: '30 minutes', label: '30 minutes' }
+                ]}
+              />
+            </div>
           </div>
 
         </div>
@@ -576,31 +600,37 @@ export function SettingsView({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 4, paddingLeft: 4 }}>
               <div className="setting-toggle-row">
                 <span className="setting-title">Minimum free duration</span>
-                <select
-                  className="select-field"
-                  style={{ width: 140, padding: '4px 8px', fontSize: 11.5 }}
-                  value={minFreeMinutes}
-                  onChange={e => handleMinMinutesChange(e.target.value)}
-                >
-                  <option value="15">15 minutes</option>
-                  <option value="20">20 minutes (Default)</option>
-                  <option value="30">30 minutes</option>
-                  <option value="45">45 minutes</option>
-                  <option value="60">60 minutes</option>
-                </select>
+                <div style={{ width: 165 }}>
+                  <SelahSelect
+                    compact
+                    value={minFreeMinutes}
+                    onChange={handleMinMinutesChange}
+                    ariaLabel="Minimum free duration"
+                    options={[
+                      { value: '15', label: '15 minutes' },
+                      { value: '20', label: '20 minutes (Default)' },
+                      { value: '30', label: '30 minutes' },
+                      { value: '45', label: '45 minutes' },
+                      { value: '60', label: '60 minutes' }
+                    ]}
+                  />
+                </div>
               </div>
 
               <div className="setting-toggle-row">
                 <span className="setting-title">Active reminder days</span>
-                <select
-                  className="select-field"
-                  style={{ width: 140, padding: '4px 8px', fontSize: 11.5 }}
-                  value={reminderDays}
-                  onChange={e => handleReminderDaysChange(e.target.value as 'all' | 'weekdays')}
-                >
-                  <option value="all">All Days (incl. weekends)</option>
-                  <option value="weekdays">Weekdays Only (Mon–Fri)</option>
-                </select>
+                <div style={{ width: 185 }}>
+                  <SelahSelect
+                    compact
+                    value={reminderDays}
+                    onChange={val => handleReminderDaysChange(val as 'all' | 'weekdays')}
+                    ariaLabel="Active reminder days"
+                    options={[
+                      { value: 'all', label: 'All Days (incl. weekends)' },
+                      { value: 'weekdays', label: 'Weekdays Only (Mon–Fri)' }
+                    ]}
+                  />
+                </div>
               </div>
 
               <div className="setting-toggle-row">
@@ -626,21 +656,23 @@ export function SettingsView({
                     Quiet hours window
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <input
-                      type="time"
-                      className="input-field"
-                      style={{ width: 85, padding: '3px 6px', fontSize: 11 }}
-                      value={quietHoursStart}
-                      onChange={e => handleQuietHoursTimeChange(e.target.value, quietHoursEnd)}
-                    />
+                    <div style={{ width: 116 }}>
+                      <SelahTimePicker
+                        value={quietHoursStart}
+                        onChange={val => handleQuietHoursTimeChange(val, quietHoursEnd)}
+                        clearable={false}
+                        ariaLabel="Quiet hours start"
+                      />
+                    </div>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>to</span>
-                    <input
-                      type="time"
-                      className="input-field"
-                      style={{ width: 85, padding: '3px 6px', fontSize: 11 }}
-                      value={quietHoursEnd}
-                      onChange={e => handleQuietHoursTimeChange(quietHoursStart, e.target.value)}
-                    />
+                    <div style={{ width: 116 }}>
+                      <SelahTimePicker
+                        value={quietHoursEnd}
+                        onChange={val => handleQuietHoursTimeChange(quietHoursStart, val)}
+                        clearable={false}
+                        ariaLabel="Quiet hours end"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -689,17 +721,20 @@ export function SettingsView({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 4, paddingLeft: 4 }}>
               <div className="setting-toggle-row">
                 <span className="setting-title">Preferred Bible translation</span>
-                <select
-                  className="select-field"
-                  style={{ width: 140, padding: '4px 8px', fontSize: 11.5 }}
-                  value={bibleTranslation}
-                  onChange={e => handleBibleTranslationChange(e.target.value as any)}
-                >
-                  <option value="KJV">KJV (King James)</option>
-                  <option value="NIV">NIV (New Int'l)</option>
-                  <option value="ESV">ESV (English Standard)</option>
-                  <option value="NLT">NLT (New Living)</option>
-                </select>
+                <div style={{ width: 175 }}>
+                  <SelahSelect
+                    compact
+                    value={bibleTranslation}
+                    onChange={val => handleBibleTranslationChange(val as any)}
+                    ariaLabel="Preferred Bible translation"
+                    options={[
+                      { value: 'KJV', label: 'KJV (King James)' },
+                      { value: 'NIV', label: 'NIV (New Int\'l)' },
+                      { value: 'ESV', label: 'ESV (English Standard)' },
+                      { value: 'NLT', label: 'NLT (New Living)' }
+                    ]}
+                  />
+                </div>
               </div>
 
               <div className="setting-toggle-row">

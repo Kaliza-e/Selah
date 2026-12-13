@@ -8,10 +8,14 @@ import {
   Trash2,
   Sparkles,
   Tag,
-  Clock
+  Clock,
+  Lock,
+  CheckSquare,
+  Square
 } from 'lucide-react'
-import { SelahReminder } from '../../types'
+import { SelahReminder, toDateKey } from '../../types'
 import { ReminderModal } from './ReminderModal'
+import { SelahConfirmDialog } from '../ui/SelahConfirmDialog'
 
 const CATEGORIES = [
   'All',
@@ -34,6 +38,10 @@ export function LittleRemindersSection({ onShowMessage }: LittleRemindersSection
   const [searchQuery, setSearchQuery] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingReminder, setEditingReminder] = useState<SelahReminder | null>(null)
+  const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null)
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
+  const todayKey = toDateKey(new Date())
 
   const loadReminders = useCallback(async () => {
     try {
@@ -91,14 +99,49 @@ export function LittleRemindersSection({ onShowMessage }: LittleRemindersSection
   }
 
   const handleDeleteReminder = async (id: number) => {
-    if (!window.confirm('Delete this reminder?')) return
+    setDeleteTargetId(id)
+  }
+
+  const confirmDeleteSingle = async () => {
+    if (deleteTargetId === null) return
     try {
-      await window.hello11824.deleteMomentsReminder(id)
-      setReminders(prev => prev.filter(r => r.id !== id))
-      onShowMessage?.('Reminder deleted.')
+      await window.hello11824.deleteMomentsReminder(deleteTargetId)
+      setReminders(prev => prev.filter(r => r.id !== deleteTargetId))
+      setSelectedIds(prev => {
+        const next = new Set(prev)
+        next.delete(deleteTargetId)
+        return next
+      })
+      onShowMessage?.('Reminder deleted')
     } catch (err) {
       console.error('Failed to delete reminder:', err)
+    } finally {
+      setDeleteTargetId(null)
     }
+  }
+
+  const confirmBulkDelete = async () => {
+    const ids = Array.from(selectedIds)
+    if (ids.length === 0) return
+    try {
+      await window.hello11824.bulkDeleteMomentsReminders?.(ids)
+      setReminders(prev => prev.filter(r => !selectedIds.has(r.id)))
+      setSelectedIds(new Set())
+      onShowMessage?.(`Deleted ${ids.length} reminders`)
+    } catch (err) {
+      console.error('Failed to bulk delete reminders:', err)
+    } finally {
+      setBulkDeleteOpen(false)
+    }
+  }
+
+  const toggleSelectReminder = (id: number) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
   }
 
   const handleTogglePin = async (id: number) => {
@@ -168,6 +211,21 @@ export function LittleRemindersSection({ onShowMessage }: LittleRemindersSection
         ))}
       </div>
 
+      {/* Bulk Selection Bar */}
+      {selectedIds.size > 0 && (
+        <div className="selah-bulk-bar" style={{ marginBottom: 14 }}>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>{selectedIds.size} selected</span>
+          <div className="selah-bulk-actions">
+            <button type="button" className="btn btn-secondary" style={{ fontSize: 12 }} onClick={() => setSelectedIds(new Set())}>
+              Clear
+            </button>
+            <button type="button" className="btn-danger" style={{ fontSize: 12, padding: '5px 10px' }} onClick={() => setBulkDeleteOpen(true)}>
+              <Trash2 size={13} /> Delete Selected
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Empty State */}
       {reminders.length === 0 ? (
         <div className="moments-empty-card">
@@ -201,6 +259,9 @@ export function LittleRemindersSection({ onShowMessage }: LittleRemindersSection
                   <ReminderCardItem
                     key={rem.id}
                     reminder={rem}
+                    todayKey={todayKey}
+                    isSelected={selectedIds.has(rem.id)}
+                    onToggleSelect={() => toggleSelectReminder(rem.id)}
                     onEdit={() => handleOpenEditModal(rem)}
                     onDelete={() => handleDeleteReminder(rem.id)}
                     onTogglePin={() => handleTogglePin(rem.id)}
@@ -227,6 +288,9 @@ export function LittleRemindersSection({ onShowMessage }: LittleRemindersSection
                   <ReminderCardItem
                     key={rem.id}
                     reminder={rem}
+                    todayKey={todayKey}
+                    isSelected={selectedIds.has(rem.id)}
+                    onToggleSelect={() => toggleSelectReminder(rem.id)}
                     onEdit={() => handleOpenEditModal(rem)}
                     onDelete={() => handleDeleteReminder(rem.id)}
                     onTogglePin={() => handleTogglePin(rem.id)}
@@ -249,23 +313,55 @@ export function LittleRemindersSection({ onShowMessage }: LittleRemindersSection
         }}
         onSave={handleSaveReminder}
       />
+
+      <SelahConfirmDialog
+        isOpen={deleteTargetId !== null}
+        title="Delete Personal Reminder"
+        message="Are you sure you want to delete this reminder?"
+        confirmLabel="Delete"
+        destructive
+        onConfirm={confirmDeleteSingle}
+        onCancel={() => setDeleteTargetId(null)}
+      />
+
+      <SelahConfirmDialog
+        isOpen={bulkDeleteOpen}
+        title="Delete Selected Reminders"
+        message={`Delete ${selectedIds.size} selected reminders? This action cannot be undone.`}
+        confirmLabel="Delete Selected"
+        destructive
+        onConfirm={confirmBulkDelete}
+        onCancel={() => setBulkDeleteOpen(false)}
+      />
     </div>
   )
 }
 
 function ReminderCardItem({
   reminder,
+  todayKey,
+  isSelected,
+  onToggleSelect,
   onEdit,
   onDelete,
   onTogglePin,
   onToggleFavorite
 }: {
   reminder: SelahReminder
+  todayKey: string
+  isSelected: boolean
+  onToggleSelect: () => void
   onEdit: () => void
   onDelete: () => void
   onTogglePin: () => void
   onToggleFavorite: () => void
 }) {
+  const isSealedFutureMessage = Boolean(
+    reminder.category === 'Message to Future Self' &&
+    reminder.unlock_date &&
+    reminder.unlock_date > todayKey
+  )
+
   const formattedDate = useMemo(() => {
     try {
       const d = new Date(reminder.created_at)
@@ -279,9 +375,22 @@ function ReminderCardItem({
   }, [reminder.created_at])
 
   return (
-    <div className={`reminder-card ${reminder.is_pinned ? 'is-pinned' : ''}`}>
+    <div
+      className={`reminder-card ${reminder.is_pinned ? 'is-pinned' : ''}`}
+      style={{ borderColor: isSelected ? 'var(--accent-purple)' : undefined }}
+    >
       <div className="reminder-card-header">
-        <span className="reminder-category-pill">{reminder.category}</span>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <button
+            type="button"
+            className="moments-mini-action-btn"
+            onClick={onToggleSelect}
+            aria-label={isSelected ? 'Deselect reminder' : 'Select reminder'}
+          >
+            {isSelected ? <CheckSquare size={12} color="var(--accent-purple)" /> : <Square size={12} />}
+          </button>
+          <span className="reminder-category-pill">{reminder.category}</span>
+        </div>
         <div className="reminder-card-actions">
           <button
             type="button"
@@ -319,7 +428,14 @@ function ReminderCardItem({
       </div>
 
       <h5 className="reminder-card-title">{reminder.title}</h5>
-      <p className="reminder-card-content">{reminder.content}</p>
+      {isSealedFutureMessage ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 6, background: 'var(--bg-card-inner)', color: 'var(--accent-gold)', fontSize: 12.5 }}>
+          <Lock size={14} />
+          <span>Sealed until {reminder.unlock_date}</span>
+        </div>
+      ) : (
+        <p className="reminder-card-content">{reminder.content}</p>
+      )}
 
       {formattedDate && (
         <div className="reminder-card-footer">

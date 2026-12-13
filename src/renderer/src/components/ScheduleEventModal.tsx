@@ -18,6 +18,9 @@ import {
 } from '../types'
 import { DurationPicker } from './DurationPicker'
 import { addMinutesToTime, calculateMinutesBetween } from '../lib/durationUtils'
+import { SelahSelect } from './ui/SelahSelect'
+import { SelahDatePicker } from './ui/SelahDatePicker'
+import { SelahTimePicker } from './ui/SelahTimePicker'
 
 interface ScheduleEventModalProps {
   isOpen: boolean
@@ -203,17 +206,12 @@ export function ScheduleEventModal({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label className="form-label">Category</label>
-              <select
-                className="form-input"
+              <SelahSelect
                 value={category}
-                onChange={e => setCategory(e.target.value as ScheduleCategory)}
-              >
-                {SCHEDULE_CATEGORIES.map(cat => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+                onChange={val => setCategory(val as ScheduleCategory)}
+                ariaLabel="Category"
+                options={SCHEDULE_CATEGORIES.map(cat => ({ value: cat, label: cat }))}
+              />
             </div>
 
             <div>
@@ -245,22 +243,20 @@ export function ScheduleEventModal({
             <div style={{ display: 'grid', gridTemplateColumns: isAllDay ? '1fr 1fr' : '1fr 1fr', gap: 8 }}>
               <div>
                 <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>Start Date</label>
-                <input
-                  type="date"
-                  className="form-input"
+                <SelahDatePicker
                   value={startDate}
-                  onChange={e => setStartDate(e.target.value)}
-                  required
+                  onChange={setStartDate}
+                  clearable={false}
+                  ariaLabel="Start Date"
                 />
               </div>
 
               <div>
                 <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>End Date</label>
-                <input
-                  type="date"
-                  className="form-input"
+                <SelahDatePicker
                   value={endDate}
-                  onChange={e => setEndDate(e.target.value)}
+                  onChange={setEndDate}
+                  ariaLabel="End Date"
                 />
               </div>
             </div>
@@ -270,29 +266,25 @@ export function ScheduleEventModal({
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   <div>
                     <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>Start Time</label>
-                    <input
-                      type="time"
-                      className="form-input"
+                    <SelahTimePicker
                       value={startTime}
-                      onChange={e => {
-                        const newStart = e.target.value
+                      onChange={newStart => {
                         setStartTime(newStart)
-                        // If duration was active and end time exists, update end time
                         const currentDur = calculateMinutesBetween(startTime, endTime)
                         if (newStart && currentDur) {
                           setEndTime(addMinutesToTime(newStart, currentDur))
                         }
                       }}
+                      ariaLabel="Start Time"
                     />
                   </div>
 
                   <div>
                     <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>End Time</label>
-                    <input
-                      type="time"
-                      className="form-input"
+                    <SelahTimePicker
                       value={endTime}
-                      onChange={e => setEndTime(e.target.value)}
+                      onChange={setEndTime}
+                      ariaLabel="End Time"
                     />
                   </div>
                 </div>
@@ -336,37 +328,35 @@ export function ScheduleEventModal({
             {isAllDay && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: 'var(--text-secondary)' }}>
                 <span>Notify at:</span>
-                <input
-                  type="time"
-                  value={allDayTime}
-                  onChange={e => setAllDayTime(e.target.value)}
-                  className="inline-date-input"
-                  style={{ fontSize: 11 }}
-                />
+                <div style={{ width: 132 }}>
+                  <SelahTimePicker
+                    value={allDayTime}
+                    onChange={setAllDayTime}
+                    clearable={false}
+                    ariaLabel="All-day reminder time"
+                  />
+                </div>
                 <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>on scheduled reminder day</span>
               </div>
             )}
 
             {reminders.length === 0 ? (
-              <span style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                 No reminders configured for this event.
               </span>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {reminders.map((r, idx) => (
                   <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <select
-                      className="form-input"
-                      style={{ fontSize: 11.5, padding: '4px 8px' }}
-                      value={r.trigger_offset_minutes}
-                      onChange={e => handleUpdateReminderOffset(idx, parseInt(e.target.value, 10))}
-                    >
-                      {REMINDER_PRESETS.map(p => (
-                        <option key={p.minutes} value={p.minutes}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </select>
+                    <div style={{ flex: 1 }}>
+                      <SelahSelect
+                        compact
+                        value={String(r.trigger_offset_minutes)}
+                        onChange={val => handleUpdateReminderOffset(idx, parseInt(val, 10))}
+                        ariaLabel="Reminder timing"
+                        options={REMINDER_PRESETS.map(p => ({ value: String(p.minutes), label: p.label }))}
+                      />
+                    </div>
                     <button
                       type="button"
                       className="icon-btn-subtle danger"

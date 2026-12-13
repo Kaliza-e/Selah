@@ -7,118 +7,161 @@
 }
 
 :root {
-  /* ================= DARK THEME (Default) ================= */
-  --bg-app: #0b1020;
-  --bg-app-glass: rgba(11, 16, 32, 0.95);
-  --bg-card: #131b2e;
-  --bg-card-hover: #1c263f;
-  --bg-card-inner: #0e1526;
-  --bg-input: #0b1020;
-  --bg-sidebar: #0b1020;
-  --bg-quote: rgba(19, 27, 46, 0.7);
+  /* ================= DARK THEME — Midnight Lavender (Selah 2.0) ================= */
+  --bg-app: #120e1c;
+  --bg-app-glass: rgba(18, 14, 28, 0.96);
+  --bg-card: #1b1529;
+  --bg-card-hover: #241c36;
+  --bg-card-inner: #161122;
+  --bg-card-subtle: #161122;
+  --bg-input: #140f20;
+  --bg-sidebar: #141020;
+  --bg-quote: #1d172c;
+  --bg-elevated: #221b33;
 
-  --border-subtle: rgba(148, 163, 184, 0.12);
-  --border-card: rgba(167, 136, 250, 0.16);
-  --border-focus: rgba(167, 136, 250, 0.5);
+  --border-subtle: rgba(184, 156, 248, 0.12);
+  --border-card: rgba(184, 156, 248, 0.16);
+  --border-focus: #b89cf8;
 
-  --accent-purple: #a788fa;
-  --accent-purple-hover: #9065f5;
-  --accent-purple-glow: rgba(167, 136, 250, 0.25);
-  --accent-purple-btn: #a788fa;
-  --accent-purple-bg: rgba(167, 136, 250, 0.14);
-  --accent-blue: #6366f1;
-  --accent-cyan: #38bdf8;
+  /* Core Brand Palette: Deep Plum, Midnight Purple, Soft Lavender, Warm Ivory, Restrained Gold */
+  --accent-purple: #b89cf8;
+  --accent-purple-hover: #9f7ef2;
+  --accent-purple-glow: rgba(184, 156, 248, 0.2);
+  --accent-purple-btn: #8f6ee8;
+  --accent-purple-bg: rgba(184, 156, 248, 0.14);
+  --accent-muted-violet: #866ec7;
+  --accent-gold: #d4af63;
+  --accent-gold-bg: rgba(212, 175, 99, 0.14);
+  --accent-blue: #7b8ce8;
+  --accent-cyan: #67b8d6;
 
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-dim: #64748b;
+  /* Semantic Status */
+  --status-success: #4ea87f;
+  --status-success-bg: rgba(78, 168, 127, 0.14);
+  --status-warning: #d4a44c;
+  --status-warning-bg: rgba(212, 164, 76, 0.14);
+  --status-error: #dc6878;
+  --status-error-bg: rgba(220, 104, 120, 0.14);
+  --status-notification: #b89cf8;
+
+  --text-primary: #f6f2ea;
+  --text-secondary: #cdc5da;
+  --text-muted: #988eb0;
+  --text-dim: #6f6587;
   --text-white: #ffffff;
-  --text-on-accent: #0b1020;
+  --text-on-accent: #120e1c;
 
-  --btn-active-bg: rgba(167, 136, 250, 0.18);
-  --btn-hover-bg: rgba(255, 255, 255, 0.08);
+  --btn-active-bg: rgba(184, 156, 248, 0.16);
+  --btn-hover-bg: rgba(246, 242, 234, 0.06);
 
-  --shadow-window: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
-  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.3);
-  --shadow-modal: 0 25px 60px rgba(0, 0, 0, 0.75);
+  --shadow-window: 0 18px 48px rgba(8, 5, 15, 0.72), 0 0 0 1px rgba(184, 156, 248, 0.08) inset;
+  --shadow-card: 0 4px 16px rgba(8, 5, 15, 0.26);
+  --shadow-modal: 0 20px 50px rgba(8, 5, 15, 0.7);
+  --shadow-popover: 0 12px 32px rgba(8, 5, 15, 0.56);
 
-  --modal-backdrop: rgba(5, 8, 18, 0.75);
-  --modal-bg: #131b2e;
+  --modal-backdrop: rgba(10, 7, 18, 0.72);
+  --modal-bg: #1b1529;
 
-  /* Priority Badges */
-  --priority-high-text: #f43f5e;
-  --priority-high-bg: rgba(244, 63, 94, 0.14);
-  --priority-med-text: #f59e0b;
-  --priority-med-bg: rgba(245, 158, 11, 0.14);
-  --priority-low-text: #10b981;
-  --priority-low-bg: rgba(16, 185, 129, 0.14);
+  /* Priority Indicators */
+  --priority-high-text: #e07080;
+  --priority-high-bg: rgba(224, 112, 128, 0.14);
+  --priority-med-text: #d4a44c;
+  --priority-med-bg: rgba(212, 164, 76, 0.14);
+  --priority-low-text: #56b086;
+  --priority-low-bg: rgba(86, 176, 134, 0.14);
 
   /* Dots */
-  --dot-blue: #6366f1;
-  --dot-purple: #a788fa;
-  --dot-orange: #f59e0b;
-  --dot-green: #10b981;
-  --dot-cyan: #38bdf8;
-  --dot-pink: #f43f5e;
+  --dot-blue: #7b8ce8;
+  --dot-purple: #b89cf8;
+  --dot-orange: #d4a44c;
+  --dot-green: #56b086;
+  --dot-cyan: #67b8d6;
+  --dot-pink: #e07080;
 
+  /* Moderate Radii (No Squircles) */
+  --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
 
+  /* Centralized Typography System */
   --font-sans: 'Afacad', sans-serif;
+  --text-page-title: 24px;
+  --text-section-heading: 17px;
+  --text-card-heading: 15px;
+  --text-body: 14px;
+  --text-secondary-desc: 13px;
+  --text-label: 12.5px;
+  --text-button: 13px;
+  --text-nav: 14px;
+  --text-datetime: 12.5px;
+  --text-meta: 12px;
 }
 
 :root[data-theme="light"],
 [data-theme="light"],
 .widget-window[data-theme="light"] {
-  /* ================= LIGHT THEME (Matching Design Mockup) ================= */
-  --bg-app: #f4f6fb;
-  --bg-app-glass: rgba(244, 246, 251, 0.96);
-  --bg-card: #ffffff;
-  --bg-card-hover: #f8fafc;
-  --bg-card-inner: #f8fafc;
+  /* ================= LIGHT THEME — Warm Ivory & Soft Lavender (Selah 2.0) ================= */
+  --bg-app: #f7f4ee;
+  --bg-app-glass: rgba(247, 244, 238, 0.97);
+  --bg-card: #fcfaf6;
+  --bg-card-hover: #f2ede3;
+  --bg-card-inner: #f2eee6;
+  --bg-card-subtle: #f2eee6;
   --bg-input: #ffffff;
-  --bg-sidebar: #ffffff;
-  --bg-quote: #f5f3ff;
+  --bg-sidebar: #f3efe7;
+  --bg-quote: #f1ebf9;
+  --bg-elevated: #ffffff;
 
-  --border-subtle: #e2e8f0;
-  --border-card: #e5e7eb;
-  --border-focus: rgba(124, 58, 237, 0.5);
+  --border-subtle: #e3dcd0;
+  --border-card: #dcd4e6;
+  --border-focus: #6e4bc4;
 
-  --accent-purple: #7c3aed;
-  --accent-purple-hover: #6d28d9;
-  --accent-purple-glow: rgba(124, 58, 237, 0.2);
-  --accent-purple-btn: #7c3aed;
-  --accent-purple-bg: #ede9fe;
-  --accent-blue: #2563eb;
-  --accent-cyan: #0284c7;
+  --accent-purple: #6e4bc4;
+  --accent-purple-hover: #5b3aa8;
+  --accent-purple-glow: rgba(110, 75, 196, 0.16);
+  --accent-purple-btn: #6e4bc4;
+  --accent-purple-bg: #ece4fa;
+  --accent-muted-violet: #7f65ba;
+  --accent-gold: #a87e2d;
+  --accent-gold-bg: #f6eedb;
+  --accent-blue: #4660c4;
+  --accent-cyan: #247896;
 
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #475569;
-  --text-dim: #64748b;
+  --status-success: #2c7a56;
+  --status-success-bg: #e4f4ec;
+  --status-warning: #9e6d1c;
+  --status-warning-bg: #fbf1dc;
+  --status-error: #be3b4d;
+  --status-error-bg: #fbe8eb;
+  --status-notification: #6e4bc4;
+
+  --text-primary: #1f192d;
+  --text-secondary: #433a56;
+  --text-muted: #655b7a;
+  --text-dim: #827896;
   --text-white: #ffffff;
   --text-on-accent: #ffffff;
 
-  --btn-active-bg: #ede9fe;
-  --btn-hover-bg: #f1f5f9;
+  --btn-active-bg: #ece4fa;
+  --btn-hover-bg: #ebe5dc;
 
-  --shadow-window: 0 20px 50px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05);
-  --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.04);
-  --shadow-modal: 0 25px 50px rgba(15, 23, 42, 0.18);
+  --shadow-window: 0 16px 40px rgba(31, 25, 45, 0.12), 0 0 0 1px rgba(31, 25, 45, 0.06);
+  --shadow-card: 0 2px 10px rgba(31, 25, 45, 0.05);
+  --shadow-modal: 0 20px 44px rgba(31, 25, 45, 0.18);
+  --shadow-popover: 0 10px 28px rgba(31, 25, 45, 0.14);
 
-  --modal-backdrop: rgba(15, 23, 42, 0.45);
-  --modal-bg: #ffffff;
+  --modal-backdrop: rgba(31, 25, 45, 0.38);
+  --modal-bg: #fcfaf6;
 
-  /* Priority Badges in Light Mode */
-  --priority-high-text: #e11d48;
-  --priority-high-bg: #ffe4e6;
-  --priority-med-text: #b45309;
-  --priority-med-bg: #fef3c7;
-  --priority-low-text: #047857;
-  --priority-low-bg: #d1fae5;
+  /* Priority Indicators in Light Mode */
+  --priority-high-text: #be3b4d;
+  --priority-high-bg: #fbe8eb;
+  --priority-med-text: #9e6d1c;
+  --priority-med-bg: #fbf1dc;
+  --priority-low-text: #2c7a56;
+  --priority-low-bg: #e4f4ec;
 }
 
 * {
@@ -167,8 +210,12 @@ select:disabled {
 }
 
 button {
+  background: transparent;
+  color: inherit;
+  border: none;
+  font: inherit;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
 }
 
 button:active:not(:disabled) {
@@ -195,6 +242,8 @@ button:active:not(:disabled) {
 .widget-window {
   width: 100%;
   height: 100%;
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   background: var(--bg-app);
@@ -202,12 +251,12 @@ button:active:not(:disabled) {
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-window);
   overflow: hidden;
-  backdrop-filter: blur(20px);
   transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 /* Titlebar */
 .titlebar {
+  position: relative;
   height: 42px;
   display: flex;
   align-items: center;
@@ -216,7 +265,7 @@ button:active:not(:disabled) {
   background: var(--bg-app-glass);
   border-bottom: 1px solid var(--border-subtle);
   -webkit-app-region: drag;
-  z-index: 50;
+  z-index: 20;
   transition: background 0.2s ease, border-color 0.2s ease;
 }
 
@@ -239,7 +288,7 @@ button:active:not(:disabled) {
   width: 22px;
   height: 22px;
   border-radius: 6px;
-  background: linear-gradient(135deg, #7c3aed 0%, #a788fa 100%);
+  background: var(--bg-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -266,7 +315,7 @@ button:active:not(:disabled) {
   font-size: 13.5px;
   font-weight: 700;
   color: var(--accent-purple);
-  letter-spacing: -0.2px;
+  letter-spacing: 0;
 }
 
 .window-controls {
@@ -307,12 +356,15 @@ button:active:not(:disabled) {
 
 /* ================= COMPACT / WIDGET MODE ================= */
 .widget-body-compact {
+  position: relative;
+  z-index: 2;
   flex: 1;
   display: flex;
   flex-direction: column;
   padding: 10px 12px;
   gap: 8px;
   overflow: hidden;
+  background: transparent;
 }
 
 .compact-widget-container {
@@ -335,7 +387,7 @@ button:active:not(:disabled) {
   font-size: 34px;
   font-weight: 700;
   color: var(--text-primary);
-  letter-spacing: -1px;
+  letter-spacing: 0;
   line-height: 1.1;
 }
 
@@ -635,10 +687,13 @@ button:active:not(:disabled) {
 
 /* ================= DASHBOARD / FULL APPLICATION MODE ================= */
 .dashboard-layout {
+  position: relative;
+  z-index: 2;
   flex: 1;
   display: flex;
   min-height: 0;
   overflow: hidden;
+  background: transparent;
 }
 
 .dashboard-sidebar {
@@ -657,7 +712,7 @@ button:active:not(:disabled) {
   font-size: 10px;
   font-weight: 700;
   color: var(--accent-purple);
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.5px;
   margin-bottom: 2px;
   display: block;
@@ -783,7 +838,7 @@ button:active:not(:disabled) {
   font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
-  letter-spacing: -0.3px;
+  letter-spacing: 0;
 }
 
 .btn-primary-pill {
@@ -1093,7 +1148,7 @@ input:checked + .slider:before {
   width: 52px;
   height: 52px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #7c3aed 0%, #a788fa 100%);
+  background: var(--bg-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1455,7 +1510,7 @@ select.select-field option {
 
 .update-progress-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, #7c3aed 0%, #a788fa 50%, #38bdf8 100%);
+  background: var(--bg-card);
   border-radius: 9999px;
   transition: width 0.25s ease;
 }
@@ -1519,7 +1574,7 @@ select.select-field option {
 
 /* Ambient Banner */
 .update-ambient-banner {
-  background: linear-gradient(135deg, rgba(88, 28, 135, 0.45) 0%, rgba(30, 58, 138, 0.45) 100%);
+  background: var(--bg-card);
   border: 1px solid rgba(167, 136, 250, 0.35);
   backdrop-filter: blur(12px);
   border-radius: var(--radius-sm);
@@ -1535,7 +1590,7 @@ select.select-field option {
 
 [data-theme="light"] .update-ambient-banner,
 .widget-window[data-theme="light"] .update-ambient-banner {
-  background: linear-gradient(135deg, #ede9fe 0%, #e0f2fe 100%);
+  background: var(--bg-card);
   border-color: #c4b5fd;
   color: #1e1b4b;
   box-shadow: 0 4px 16px rgba(124, 58, 237, 0.1);
@@ -1564,7 +1619,7 @@ select.select-field option {
 /* ================= SMART FREE TIME TASK REMINDERS ================= */
 
 .free-time-banner {
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.14) 0%, rgba(59, 130, 246, 0.1) 100%);
+  background: var(--bg-card);
   border: 1px solid rgba(167, 136, 250, 0.32);
   border-radius: var(--radius-md);
   padding: 12px 14px;
@@ -1575,7 +1630,7 @@ select.select-field option {
 }
 
 [data-theme="light"] .free-time-banner {
-  background: linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%);
+  background: var(--bg-card);
   border-color: rgba(124, 58, 237, 0.28);
   box-shadow: 0 4px 14px rgba(124, 58, 237, 0.08);
 }
@@ -1718,7 +1773,7 @@ select.select-field option {
 
 /* Compact Widget Free Time Card */
 .compact-free-time-card {
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.16) 0%, rgba(59, 130, 246, 0.12) 100%);
+  background: var(--bg-card);
   border: 1px solid rgba(167, 136, 250, 0.35);
   border-radius: var(--radius-sm);
   padding: 8px 10px;
@@ -1729,7 +1784,7 @@ select.select-field option {
 }
 
 [data-theme="light"] .compact-free-time-card {
-  background: linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%);
+  background: var(--bg-card);
   border-color: rgba(124, 58, 237, 0.3);
 }
 
@@ -2006,7 +2061,7 @@ select.inline-select option {
   font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: 5px;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.3px;
 }
 
@@ -2255,7 +2310,7 @@ select.inline-select option {
 /* Homepage Widget: A Little Reminder */
 .moments-widget-card {
   position: relative;
-  background: linear-gradient(135deg, rgba(167, 136, 250, 0.08) 0%, rgba(99, 102, 241, 0.03) 100%), var(--bg-card);
+  background: var(--bg-card);
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg);
   padding: 16px 18px;
@@ -2295,7 +2350,7 @@ select.inline-select option {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .moments-sparkle-icon {
@@ -2374,7 +2429,7 @@ select.inline-select option {
   font-style: italic;
   font-family: inherit;
   margin: 0 0 10px 0;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 .moments-widget-card.compact .moments-widget-quote {
@@ -2392,7 +2447,7 @@ select.inline-select option {
 
 .moments-prompt-label {
   font-size: 10.5px;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.05em;
   color: var(--text-muted);
   font-weight: 700;
@@ -2496,12 +2551,12 @@ select.inline-select option {
   line-height: 1.3;
   color: var(--text-primary);
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 /* 3. Day / Mood Rhythm Banner: Single short line, no extra description */
 .moments-rhythm-banner {
-  background: linear-gradient(135deg, rgba(167, 136, 250, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%), var(--bg-card);
+  background: var(--bg-card);
   border: 1px solid var(--border-card);
   border-radius: var(--radius-md);
   padding: 10px 16px;
@@ -2614,7 +2669,7 @@ select.inline-select option {
 .moments-single-verse-card {
   width: 100%;
   max-width: 680px;
-  background: linear-gradient(145deg, rgba(167, 136, 250, 0.08) 0%, rgba(99, 102, 241, 0.03) 100%), var(--bg-card);
+  background: var(--bg-card);
   border: 1px solid var(--border-card);
   border-radius: var(--radius-lg);
   padding: 32px 32px;
@@ -2672,7 +2727,7 @@ select.inline-select option {
   font-weight: 400;
   color: var(--text-primary);
   margin: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 /* Bottom Controls Bar */
@@ -2822,7 +2877,7 @@ select.inline-select option {
 
 /* Section Two: Weekly Reflection Space */
 .moments-writing-hero-card {
-  background: linear-gradient(135deg, rgba(167, 136, 250, 0.08) 0%, rgba(99, 102, 241, 0.03) 100%), var(--bg-card);
+  background: var(--bg-card);
   border: 1px solid var(--border-card);
   border-radius: var(--radius-xl);
   padding: 24px 28px;
@@ -2845,7 +2900,7 @@ select.inline-select option {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .moments-theme-pill {
@@ -2863,7 +2918,7 @@ select.inline-select option {
 
 .moments-prompt-category-label {
   font-size: 11px;
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--text-muted);
   letter-spacing: 0.06em;
   font-weight: 700;
@@ -2877,7 +2932,7 @@ select.inline-select option {
   color: var(--text-primary);
   margin: 0;
   line-height: 1.4;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 .moments-prompt-category-filter {
@@ -3191,7 +3246,7 @@ select.inline-select option {
 
 .reminder-card.is-pinned {
   border-color: rgba(167, 136, 250, 0.4);
-  background: linear-gradient(135deg, rgba(167, 136, 250, 0.08) 0%, transparent 100%), var(--bg-card);
+  background: var(--bg-card);
 }
 
 .reminder-card-header {
@@ -3262,3 +3317,811 @@ select.inline-select option {
 }
 
 
+
+
+/* ============================================================================
+   SELAH 2.0 — CUSTOM CONTROLS & DESIGN SYSTEM PRIMITIVES
+   ============================================================================ */
+
+.selah-select-trigger {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-body);
+  font-weight: 500;
+  text-align: left;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.selah-select-trigger.compact {
+  min-height: 32px;
+  padding: 4px 9px;
+  font-size: var(--text-meta);
+}
+
+.selah-select-trigger:hover:not(:disabled) {
+  border-color: var(--accent-muted-violet);
+  background: var(--bg-card-hover);
+}
+
+.selah-select-trigger.open,
+.selah-select-trigger:focus-visible {
+  border-color: var(--border-focus);
+  outline: 2px solid var(--accent-purple-glow);
+  outline-offset: 1px;
+}
+
+.selah-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.selah-select-value.placeholder {
+  color: var(--text-muted);
+}
+
+.selah-select-chevron {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.selah-select-chevron.rotated {
+  transform: rotate(180deg);
+  color: var(--accent-purple);
+}
+
+.selah-popover-surface {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+.selah-select-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-card-inner);
+}
+
+.selah-select-search-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.selah-select-search-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-secondary-desc);
+  outline: none;
+}
+
+.selah-select-options {
+  max-height: 224px;
+  overflow-y: auto;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.selah-select-option {
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-secondary-desc);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+
+.selah-select-option.highlighted,
+.selah-select-option:hover:not(:disabled) {
+  background: var(--btn-hover-bg);
+}
+
+.selah-select-option.selected {
+  background: var(--accent-purple-bg);
+  color: var(--accent-purple);
+  font-weight: 600;
+}
+
+.selah-select-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.selah-select-option-desc {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+
+.selah-select-check {
+  color: var(--accent-purple);
+  flex-shrink: 0;
+}
+
+.selah-select-empty {
+  padding: 14px 10px;
+  text-align: center;
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+}
+
+/* Custom Time & Date Pickers */
+.selah-picker-trigger-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.selah-picker-icon {
+  color: var(--accent-purple);
+  flex-shrink: 0;
+}
+
+.selah-picker-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+}
+
+.selah-picker-clear:hover {
+  background: var(--btn-hover-bg);
+  color: var(--text-primary);
+}
+
+.selah-time-popover {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.selah-time-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.selah-time-readout {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.selah-time-format-toggle {
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card-inner);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.selah-time-format-toggle:hover {
+  border-color: var(--accent-purple);
+  color: var(--accent-purple);
+}
+
+.selah-time-columns {
+  display: flex;
+  gap: 8px;
+}
+
+.selah-time-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.selah-time-col-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.selah-time-scroll {
+  max-height: 152px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 2px;
+}
+
+.selah-time-period-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.selah-time-cell {
+  border: none;
+  border-radius: var(--radius-xs);
+  padding: 5px 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.selah-time-cell:hover {
+  background: var(--btn-hover-bg);
+  color: var(--text-primary);
+}
+
+.selah-time-cell.active {
+  background: var(--accent-purple);
+  color: var(--text-on-accent);
+  font-weight: 700;
+}
+
+.selah-date-popover {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.selah-date-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.selah-date-month-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.selah-date-nav-btn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--bg-card-inner);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.selah-date-nav-btn:hover {
+  border-color: var(--accent-purple);
+  color: var(--accent-purple);
+}
+
+.selah-date-weekdays,
+.selah-date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.selah-date-weekday {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 2px 0;
+}
+
+.selah-date-day {
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.selah-date-day:hover:not(:disabled) {
+  background: var(--btn-hover-bg);
+}
+
+.selah-date-day.today {
+  border: 1px solid var(--accent-gold);
+  color: var(--accent-gold);
+  font-weight: 600;
+}
+
+.selah-date-day.selected {
+  background: var(--accent-purple);
+  color: var(--text-on-accent);
+  font-weight: 700;
+  border-color: var(--accent-purple);
+}
+
+.selah-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.selah-picker-footer-btn {
+  border: none;
+  border-radius: var(--radius-xs);
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.selah-picker-footer-btn:hover {
+  background: var(--btn-hover-bg);
+  color: var(--text-primary);
+}
+
+.selah-picker-footer-btn.primary {
+  background: var(--accent-purple-btn);
+  color: var(--text-on-accent);
+}
+
+/* Bulk Action Toolbar */
+.selah-bulk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--accent-purple);
+}
+
+.selah-bulk-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.btn-danger {
+  background: var(--status-error);
+  color: #ffffff;
+  border: 1px solid var(--status-error);
+  border-radius: var(--radius-sm);
+  padding: 6px 14px;
+  font-size: var(--text-button);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-danger:hover {
+  opacity: 0.92;
+}
+
+/* Personalization Background Layer — Strictly behind Layer 3+ UI */
+.selah-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  transition: opacity 0.25s ease;
+}
+
+.selah-bg-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transition: background-color 0.25s ease;
+}
+
+/* Calibrated surface treatments when a background image/scene is active */
+.widget-window.has-bg-active[data-theme="dark"] .dashboard-sidebar {
+  background: rgba(20, 16, 32, 0.86);
+}
+
+.widget-window.has-bg-active[data-theme="light"] .dashboard-sidebar {
+  background: rgba(243, 239, 231, 0.90);
+}
+
+.widget-window.has-bg-active[data-theme="dark"] .titlebar {
+  background: rgba(18, 14, 28, 0.88);
+}
+
+.widget-window.has-bg-active[data-theme="light"] .titlebar {
+  background: rgba(247, 244, 238, 0.92);
+}
+
+.widget-window.has-bg-active[data-theme="dark"] .app-card,
+.widget-window.has-bg-active[data-theme="dark"] .data-table-container,
+.widget-window.has-bg-active[data-theme="dark"] .reminder-card,
+.widget-window.has-bg-active[data-theme="dark"] .moments-single-verse-card,
+.widget-window.has-bg-active[data-theme="dark"] .moments-writing-hero-card,
+.widget-window.has-bg-active[data-theme="dark"] .moments-rhythm-banner,
+.widget-window.has-bg-active[data-theme="dark"] .moments-widget-card,
+.widget-window.has-bg-active[data-theme="dark"] .moments-empty-card,
+.widget-window.has-bg-active[data-theme="dark"] .compact-clock-card,
+.widget-window.has-bg-active[data-theme="dark"] .compact-section-box {
+  background: rgba(27, 21, 41, 0.90);
+}
+
+.widget-window.has-bg-active[data-theme="light"] .app-card,
+.widget-window.has-bg-active[data-theme="light"] .data-table-container,
+.widget-window.has-bg-active[data-theme="light"] .reminder-card,
+.widget-window.has-bg-active[data-theme="light"] .moments-single-verse-card,
+.widget-window.has-bg-active[data-theme="light"] .moments-writing-hero-card,
+.widget-window.has-bg-active[data-theme="light"] .moments-rhythm-banner,
+.widget-window.has-bg-active[data-theme="light"] .moments-widget-card,
+.widget-window.has-bg-active[data-theme="light"] .moments-empty-card,
+.widget-window.has-bg-active[data-theme="light"] .compact-clock-card,
+.widget-window.has-bg-active[data-theme="light"] .compact-section-box {
+  background: rgba(252, 250, 246, 0.92);
+}
+
+.widget-window.has-bg-active .dashboard-main-area {
+  background: transparent;
+}
+
+.selah-bg-verse-banner {
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-quote);
+  border-left: 3px solid var(--accent-gold);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+
+/* ============================================================================
+   SELAH 2.0 — UNIFIED BUTTONS, SELAH MOMENTS & MISSING COMPONENT STYLES
+   ============================================================================ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  min-height: 34px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-button);
+  font-weight: 600;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  background: var(--bg-card-inner);
+  color: var(--text-primary);
+}
+
+.icon-btn-subtle {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-btn-subtle:hover {
+  background: var(--btn-hover-bg);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+
+.icon-btn-subtle.danger:hover {
+  background: var(--status-error-bg);
+  color: var(--status-error);
+  border-color: rgba(220, 104, 120, 0.32);
+}
+
+.mode-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card-inner);
+  color: var(--text-secondary);
+  font-size: var(--text-meta);
+  font-weight: 600;
+}
+
+.mode-pill-btn:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+}
+
+.mode-pill-btn.active {
+  background: var(--accent-purple-bg);
+  border-color: var(--accent-purple);
+  color: var(--accent-purple);
+}
+
+.form-error-banner {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--status-error-bg);
+  border: 1px solid var(--status-error);
+  color: var(--status-error);
+  font-size: var(--text-secondary-desc);
+  font-weight: 500;
+}
+
+/* Selah Moments — Complete Midnight Lavender Refinement */
+.little-reminders-container,
+.weekly-reflections-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.moments-category-scroll {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.moments-category-pill {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card-inner);
+  color: var(--text-secondary);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.moments-category-pill:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-muted-violet);
+  color: var(--text-primary);
+}
+
+.moments-category-pill.active {
+  background: var(--accent-purple-bg);
+  border-color: var(--accent-purple);
+  color: var(--accent-purple);
+  font-weight: 600;
+}
+
+.moments-mini-action-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-xs);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.moments-mini-action-btn:hover {
+  background: var(--btn-hover-bg);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.moments-mini-action-btn.pin-active {
+  background: var(--accent-purple-bg);
+  color: var(--accent-purple);
+}
+
+.moments-mini-action-btn.fav-active {
+  background: var(--accent-gold-bg);
+  color: var(--accent-gold);
+}
+
+.moments-mini-action-btn.delete-btn:hover {
+  background: var(--status-error-bg);
+  color: var(--status-error);
+  border-color: rgba(220, 104, 120, 0.3);
+}
+
+.moments-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-card-inner);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.moments-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.moments-card-category {
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--accent-purple);
+}
+
+.moments-timeline-list,
+.reminders-cards-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.moments-widget-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Moderate rectangular indicator instead of pill clutter */
+.reminder-category-pill,
+.moments-scripture-pill,
+.moments-theme-pill,
+.moments-small-pill,
+.day-pill-btn,
+.btn-primary-pill,
+.btn-secondary-pill {
+  border-radius: var(--radius-sm);
+}
+
+/* Additional unified layout & component styles */
+.settings-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.settings-card-title {
+  font-size: var(--text-card-heading);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.empty-state {
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedules-view,
+.focus-view-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.undo-toast-banner {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-popover);
+}
+
+.week-chip {
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-card-inner);
+  border: 1px solid var(--border-subtle);
+}
+
+.subjects-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.subject-mini-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card-inner);
+  border: 1px solid var(--border-subtle);
+}
+
+.subject-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.subject-mini-title {
+  font-size: var(--text-secondary-desc);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.subject-mini-time,
+.subject-mini-room {
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.selah-confirm-dialog,
+.selah-select-menu,
+.selah-date-trigger,
+.selah-time-trigger,
+.selah-time-period-col,
+.selah-date-empty {
+  box-sizing: border-box;
+}

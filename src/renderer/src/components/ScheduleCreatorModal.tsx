@@ -20,6 +20,9 @@ import {
   CandidateScheduleEvent,
   toDateKey
 } from '../types'
+import { SelahSelect } from './ui/SelahSelect'
+import { SelahDatePicker } from './ui/SelahDatePicker'
+import { SelahTimePicker } from './ui/SelahTimePicker'
 
 interface ScheduleCreatorModalProps {
   isOpen: boolean
@@ -381,21 +384,11 @@ export function ScheduleCreatorModal({
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
                   <label className="input-label">Start Date</label>
-                  <input
-                    type="date"
-                    className="input-field"
-                    value={spStartDate}
-                    onChange={e => setSpStartDate(e.target.value)}
-                  />
+                  <SelahDatePicker value={spStartDate} onChange={setSpStartDate} clearable={false} ariaLabel="Start Date" />
                 </div>
                 <div>
                   <label className="input-label">End Date</label>
-                  <input
-                    type="date"
-                    className="input-field"
-                    value={spEndDate}
-                    onChange={e => setSpEndDate(e.target.value)}
-                  />
+                  <SelahDatePicker value={spEndDate} onChange={setSpEndDate} clearable={false} ariaLabel="End Date" />
                 </div>
               </div>
 
@@ -419,12 +412,7 @@ export function ScheduleCreatorModal({
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
                   <label className="input-label">Session Start Time</label>
-                  <input
-                    type="time"
-                    className="input-field"
-                    value={spStartTime}
-                    onChange={e => setSpStartTime(e.target.value)}
-                  />
+                  <SelahTimePicker value={spStartTime} onChange={setSpStartTime} clearable={false} ariaLabel="Session Start Time" />
                 </div>
                 <div>
                   <label className="input-label">Session Duration (minutes)</label>
@@ -469,30 +457,15 @@ export function ScheduleCreatorModal({
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
                 <div>
                   <label className="input-label">Exam Date *</label>
-                  <input
-                    type="date"
-                    className="input-field"
-                    value={epExamDate}
-                    onChange={e => setEpExamDate(e.target.value)}
-                  />
+                  <SelahDatePicker value={epExamDate} onChange={setEpExamDate} clearable={false} ariaLabel="Exam Date" />
                 </div>
                 <div>
                   <label className="input-label">Start Time</label>
-                  <input
-                    type="time"
-                    className="input-field"
-                    value={epExamTime}
-                    onChange={e => setEpExamTime(e.target.value)}
-                  />
+                  <SelahTimePicker value={epExamTime} onChange={setEpExamTime} clearable={false} ariaLabel="Exam Start Time" />
                 </div>
                 <div>
                   <label className="input-label">End Time</label>
-                  <input
-                    type="time"
-                    className="input-field"
-                    value={epExamEndTime}
-                    onChange={e => setEpExamEndTime(e.target.value)}
-                  />
+                  <SelahTimePicker value={epExamEndTime} onChange={setEpExamEndTime} clearable={false} ariaLabel="Exam End Time" />
                 </div>
               </div>
 
@@ -535,15 +508,12 @@ export function ScheduleCreatorModal({
                 </div>
                 <div>
                   <label className="input-label">Category</label>
-                  <select
-                    className="input-field"
+                  <SelahSelect
                     value={wpCategory}
-                    onChange={e => setWpCategory(e.target.value as ScheduleCategory)}
-                  >
-                    {SCHEDULE_CATEGORIES.map(c => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
+                    onChange={val => setWpCategory(val as ScheduleCategory)}
+                    ariaLabel="Category"
+                    options={SCHEDULE_CATEGORIES.map(c => ({ value: c, label: c }))}
+                  />
                 </div>
               </div>
 
@@ -567,21 +537,11 @@ export function ScheduleCreatorModal({
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
                 <div>
                   <label className="input-label">Start Time</label>
-                  <input
-                    type="time"
-                    className="input-field"
-                    value={wpStartTime}
-                    onChange={e => setWpStartTime(e.target.value)}
-                  />
+                  <SelahTimePicker value={wpStartTime} onChange={setWpStartTime} clearable={false} ariaLabel="Start Time" />
                 </div>
                 <div>
                   <label className="input-label">End Time</label>
-                  <input
-                    type="time"
-                    className="input-field"
-                    value={wpEndTime}
-                    onChange={e => setWpEndTime(e.target.value)}
-                  />
+                  <SelahTimePicker value={wpEndTime} onChange={setWpEndTime} clearable={false} ariaLabel="End Time" />
                 </div>
                 <div>
                   <label className="input-label">Repeat Weeks</label>
@@ -625,15 +585,12 @@ export function ScheduleCreatorModal({
                 </div>
                 <div>
                   <label className="input-label">Category</label>
-                  <select
-                    className="input-field"
+                  <SelahSelect
                     value={ceCategory}
-                    onChange={e => setCeCategory(e.target.value as ScheduleCategory)}
-                  >
-                    {SCHEDULE_CATEGORIES.map(c => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
+                    onChange={val => setCeCategory(val as ScheduleCategory)}
+                    ariaLabel="Category"
+                    options={SCHEDULE_CATEGORIES.map(c => ({ value: c, label: c }))}
+                  />
                 </div>
               </div>
 
@@ -650,22 +607,12 @@ export function ScheduleCreatorModal({
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
                   <label className="input-label">Start Date *</label>
-                  <input
-                    type="date"
-                    className="input-field"
-                    value={ceStartDate}
-                    onChange={e => setCeStartDate(e.target.value)}
-                  />
+                  <SelahDatePicker value={ceStartDate} onChange={setCeStartDate} clearable={false} ariaLabel="Start Date" />
                 </div>
                 {!ceIsAllDay && (
                   <div>
                     <label className="input-label">Start Time</label>
-                    <input
-                      type="time"
-                      className="input-field"
-                      value={ceStartTime}
-                      onChange={e => setCeStartTime(e.target.value)}
-                    />
+                    <SelahTimePicker value={ceStartTime} onChange={setCeStartTime} ariaLabel="Start Time" />
                   </div>
                 )}
               </div>
@@ -673,22 +620,12 @@ export function ScheduleCreatorModal({
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
                   <label className="input-label">End Date</label>
-                  <input
-                    type="date"
-                    className="input-field"
-                    value={ceEndDate}
-                    onChange={e => setCeEndDate(e.target.value)}
-                  />
+                  <SelahDatePicker value={ceEndDate} onChange={setCeEndDate} ariaLabel="End Date" />
                 </div>
                 {!ceIsAllDay && (
                   <div>
                     <label className="input-label">End Time</label>
-                    <input
-                      type="time"
-                      className="input-field"
-                      value={ceEndTime}
-                      onChange={e => setCeEndTime(e.target.value)}
-                    />
+                    <SelahTimePicker value={ceEndTime} onChange={setCeEndTime} ariaLabel="End Time" />
                   </div>
                 )}
               </div>

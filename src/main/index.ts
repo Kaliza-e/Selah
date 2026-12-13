@@ -65,10 +65,34 @@ import {
   saveMomentsReminder,
   deleteMomentsReminder,
   toggleMomentsReminderPinned,
-  toggleMomentsReminderFavorite
+  toggleMomentsReminderFavorite,
+  toggleMomentsReflectionFavorite,
+  setTaskStatus,
+  archiveTask,
+  restoreTask,
+  listAllFavorites,
+  toggleFavoriteEntity,
+  bulkRemoveFavorites,
+  bulkCompleteTasks,
+  bulkArchiveTasks,
+  bulkDeleteTasks,
+  bulkRestoreTasks,
+  bulkMoveTasksCategory,
+  bulkFavoriteTasks,
+  bulkDeleteScheduleEvents,
+  bulkDeleteMomentsReminders,
+  listTaskLists,
+  createTaskList,
+  deleteTaskList,
+  listGoals,
+  saveGoal,
+  deleteGoal,
+  listCustomBackgrounds,
+  addCustomBackground,
+  deleteCustomBackground
 } from './db'
 import { parseTimetableText } from './importers/parser'
-import { ingestScheduleDocument, parseScheduleText, performNodeOcr } from './importers/schedulePipeline'
+import { ingestScheduleDocument, parseScheduleText, performNodeOcr, markDuplicateCandidates } from './importers/schedulePipeline'
 import { initNotifications } from './notifications'
 import {
   getFreeTimeSuggestion,
@@ -1040,9 +1064,9 @@ ipcMain.handle('settings:get-startup-status', (event) => {
 })
 
 // Tasks
-ipcMain.handle('tasks:list', (event, date?: string) => {
+ipcMain.handle('tasks:list', (event, date?: string, options?: { includeArchived?: boolean; includeDeleted?: boolean }) => {
   assertAuthorizedSender(event)
-  return listTasks(date ? String(date) : undefined)
+  return listTasks(date ? String(date) : undefined, options)
 })
 
 ipcMain.handle('tasks:add', (event, payload) => {
@@ -1054,14 +1078,83 @@ ipcMain.handle('tasks:add', (event, payload) => {
     dueDate: validated.dueDate ?? undefined,
     dueTime: validated.dueTime ?? undefined,
     priority: validated.priority,
+    status: validated.status,
+    isFavorite: validated.isFavorite,
+    inMyDayDate: validated.inMyDayDate ?? null,
+    listId: validated.listId ?? null,
+    reminderTime: validated.reminderTime ?? null,
+    notes: validated.notes ?? null,
+    attachments: validated.attachments ?? null,
     category: validated.category ?? undefined,
     classId: validated.classId ?? undefined,
     estimatedMinutes: validated.estimatedMinutes ?? undefined,
+    scheduledDate: validated.scheduledDate ?? null,
+    scheduledTime: validated.scheduledTime ?? null,
     recurrenceRule: validated.recurrenceRule ?? undefined,
     subtasks: validated.subtasks ?? undefined
   })
   updateTrayMenu()
   return created
+})
+
+ipcMain.handle('tasks:set-status', (event, id: number, status: 'pending' | 'in_progress' | 'completed' | 'archived' | 'deleted') => {
+  assertAuthorizedSender(event)
+  const res = setTaskStatus(Number(id), status)
+  updateTrayMenu()
+  return res
+})
+
+ipcMain.handle('tasks:archive', (event, id: number) => {
+  assertAuthorizedSender(event)
+  const res = archiveTask(Number(id))
+  updateTrayMenu()
+  return res
+})
+
+ipcMain.handle('tasks:restore', (event, id: number) => {
+  assertAuthorizedSender(event)
+  const res = restoreTask(Number(id))
+  updateTrayMenu()
+  return res
+})
+
+// Bulk task actions
+ipcMain.handle('tasks:bulk-complete', (event, ids: number[], completed: boolean = true) => {
+  assertAuthorizedSender(event)
+  const count = bulkCompleteTasks(Array.isArray(ids) ? ids.map(Number) : [], Boolean(completed))
+  updateTrayMenu()
+  return count
+})
+
+ipcMain.handle('tasks:bulk-archive', (event, ids: number[]) => {
+  assertAuthorizedSender(event)
+  const count = bulkArchiveTasks(Array.isArray(ids) ? ids.map(Number) : [])
+  updateTrayMenu()
+  return count
+})
+
+ipcMain.handle('tasks:bulk-delete', (event, ids: number[], permanent: boolean = false) => {
+  assertAuthorizedSender(event)
+  const count = bulkDeleteTasks(Array.isArray(ids) ? ids.map(Number) : [], Boolean(permanent))
+  updateTrayMenu()
+  return count
+})
+
+ipcMain.handle('tasks:bulk-restore', (event, ids: number[]) => {
+  assertAuthorizedSender(event)
+  const count = bulkRestoreTasks(Array.isArray(ids) ? ids.map(Number) : [])
+  updateTrayMenu()
+  return count
+})
+
+ipcMain.handle('tasks:bulk-move', (event, ids: number[], category: string | null, listId?: number | null) => {
+  assertAuthorizedSender(event)
+  return bulkMoveTasksCategory(Array.isArray(ids) ? ids.map(Number) : [], category, listId)
+})
+
+ipcMain.handle('tasks:bulk-favorite', (event, ids: number[], isFavorite: boolean) => {
+  assertAuthorizedSender(event)
+  return bulkFavoriteTasks(Array.isArray(ids) ? ids.map(Number) : [], Boolean(isFavorite))
 })
 
 ipcMain.handle('tasks:update', (event, id: number, payload) => {
@@ -1525,6 +1618,10 @@ ipcMain.handle('schedules:pick-and-ingest', async (event) => {
 
   const ingestion = await ingestScheduleDocument(buffer, fileName, ext)
 
+  // Flag potential duplicates against existing database events
+  const existingEvents = listScheduleEvents()
+  ingestion.candidates = markDuplicateCandidates(ingestion.candidates, existingEvents)
+
   // Check for duplicate source document by SHA-256
   const existing = getSourceDocumentByHash(ingestion.fileHash)
   if (existing) {
@@ -1898,4 +1995,138 @@ ipcMain.handle('data:import-encrypted', async (event, passphrase: string) => {
 
   const data = importEncryptedFile(openResult.filePaths[0], passphrase)
   return importAllData(data)
+})
+
+// ----------------- Selah 2.0 IPC Handlers: Favorites, Lists, Goals, Bulk & Backgrounds -----------------
+
+ipcMain.handle('favorites:list', (event, filters?: any) => {
+  assertAuthorizedSender(event)
+  return listAllFavorites(filters)
+})
+
+ipcMain.handle('favorites:toggle', (event, entityType: any, entityId: number) => {
+  assertAuthorizedSender(event)
+  return toggleFavoriteEntity(entityType, Number(entityId))
+})
+
+ipcMain.handle('favorites:bulk-remove', (event, items: Array<{ entityType: any; entityId: number }>) => {
+  assertAuthorizedSender(event)
+  return bulkRemoveFavorites(Array.isArray(items) ? items : [])
+})
+
+ipcMain.handle('moments:toggle-reflection-favorite', (event, id: number) => {
+  assertAuthorizedSender(event)
+  return toggleMomentsReflectionFavorite(Number(id))
+})
+
+ipcMain.handle('schedules:bulk-delete', (event, ids: number[]) => {
+  assertAuthorizedSender(event)
+  return bulkDeleteScheduleEvents(Array.isArray(ids) ? ids.map(Number) : [])
+})
+
+ipcMain.handle('moments:bulk-delete-reminders', (event, ids: number[]) => {
+  assertAuthorizedSender(event)
+  return bulkDeleteMomentsReminders(Array.isArray(ids) ? ids.map(Number) : [])
+})
+
+ipcMain.handle('lists:list', (event) => {
+  assertAuthorizedSender(event)
+  return listTaskLists()
+})
+
+ipcMain.handle('lists:create', (event, payload: { name: string; groupName?: string | null; color?: string | null; icon?: string | null }) => {
+  assertAuthorizedSender(event)
+  return createTaskList(payload)
+})
+
+ipcMain.handle('lists:delete', (event, id: number) => {
+  assertAuthorizedSender(event)
+  return deleteTaskList(Number(id))
+})
+
+ipcMain.handle('goals:list', (event, status?: 'active' | 'completed' | 'archived') => {
+  assertAuthorizedSender(event)
+  return listGoals(status)
+})
+
+ipcMain.handle('goals:save', (event, payload: any) => {
+  assertAuthorizedSender(event)
+  return saveGoal(payload)
+})
+
+ipcMain.handle('goals:delete', (event, id: number) => {
+  assertAuthorizedSender(event)
+  return deleteGoal(Number(id))
+})
+
+ipcMain.handle('backgrounds:list', (event) => {
+  assertAuthorizedSender(event)
+  return listCustomBackgrounds()
+})
+
+ipcMain.handle('backgrounds:pick-and-import', async (event) => {
+  assertAuthorizedSender(event)
+  if (!mainWindow || mainWindow.isDestroyed()) return null
+
+  const openResult = await dialog.showOpenDialog(mainWindow, {
+    title: 'Choose a Background Image',
+    properties: ['openFile'],
+    filters: [{ name: 'Images (*.png, *.jpg, *.jpeg, *.webp)', extensions: ['png', 'jpg', 'jpeg', 'webp'] }]
+  })
+
+  if (openResult.canceled || !openResult.filePaths[0]) return null
+
+  const sourcePath = openResult.filePaths[0]
+  if (!existsSync(sourcePath)) throw new Error('Selected image file was not found.')
+
+  const stats = statSync(sourcePath)
+  if (stats.size > 15 * 1024 * 1024) {
+    throw new Error('Background image must be 15 MB or smaller.')
+  }
+
+  const ext = (sourcePath.split('.').pop() || 'png').toLowerCase()
+  const bgDir = join(app.getPath('userData'), 'backgrounds')
+  if (!existsSync(bgDir)) {
+    mkdirSync(bgDir, { recursive: true })
+  }
+
+  const safeFileName = `bg-${Date.now()}.${ext}`
+  const destPath = join(bgDir, safeFileName)
+  const buf = readFileSync(sourcePath)
+  writeFileSync(destPath, buf)
+
+  const originalName = (sourcePath.split(/[\\/]/).pop() || 'Personal Background').replace(/\.[^.]+$/, '')
+  const record = addCustomBackground({
+    name: originalName,
+    filePath: destPath,
+    category: 'Personal'
+  })
+
+  const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png'
+  return {
+    record,
+    dataUrl: `data:${mime};base64,${buf.toString('base64')}`
+  }
+})
+
+ipcMain.handle('backgrounds:read-data-url', (event, filePath: string) => {
+  assertAuthorizedSender(event)
+  if (!filePath || typeof filePath !== 'string') return null
+  const bgDir = join(app.getPath('userData'), 'backgrounds')
+  if (!filePath.startsWith(bgDir) || !existsSync(filePath)) return null
+  const ext = (filePath.split('.').pop() || 'png').toLowerCase()
+  const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png'
+  const buf = readFileSync(filePath)
+  return `data:${mime};base64,${buf.toString('base64')}`
+})
+
+ipcMain.handle('backgrounds:delete', (event, id: number) => {
+  assertAuthorizedSender(event)
+  const removed = deleteCustomBackground(Number(id))
+  if (removed && removed.file_path && existsSync(removed.file_path)) {
+    try {
+      unlinkSync(removed.file_path)
+    } catch {}
+  }
+  return Boolean(removed)
 })

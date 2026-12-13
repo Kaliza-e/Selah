@@ -3,8 +3,8 @@ import pdfParse from 'pdf-parse'
 import mammoth from 'mammoth'
 import * as XLSX from 'xlsx'
 import { createWorker } from 'tesseract.js'
-import { ScheduleCategory } from '../db'
-import { parseIcsSchedule } from '../scheduleExport'
+import { ScheduleCategory, ScheduleEventRecord } from '../db'
+import { parseIcsScheduleDetailed } from '../scheduleExport'
 
 export interface CandidateScheduleEvent {
   id?: string
@@ -22,6 +22,8 @@ export interface CandidateScheduleEvent {
   sourcePage?: number
   confidence: 'high' | 'medium' | 'low'
   warning?: string
+  isDuplicate?: boolean
+  duplicateOfId?: number
 }
 
 export interface IngestionResult {
@@ -35,6 +37,163 @@ export interface IngestionResult {
   candidates: CandidateScheduleEvent[]
   isDuplicate?: boolean
   existingDocId?: number
+  detectedTimezone?: string | null
+  invalidEntries?: Array<{ index: number; reason: string; excerpt?: string }>
+}
+
+/**
+ * Flags candidate events that match an existing schedule event by normalized title + startDate + startTime.
+ */
+export function markDuplicateCandidates(
+  candidates: CandidateScheduleEvent[],
+  existingEvents: Array<Pick<ScheduleEventRecord, 'id' | 'title' | 'start_date' | 'start_time'>>
+): CandidateScheduleEvent[] {
+  const existingMap = new Map<string, number>()
+  for (const ev of existingEvents) {
+    const key = `${ev.start_date}__${(ev.start_time || '').trim()}__${ev.title.toLowerCase().trim()}`
+    existingMap.set(key, ev.id)
+  }
+
+  return candidates.map(c => {
+    const key = `${c.startDate}__${(c.startTime || '').trim()}__${c.title.toLowerCase().trim()}`
+    const dupId = existingMap.get(key)
+    if (dupId !== undefined) {
+      return {
+        ...c,
+        isDuplicate: true,
+        duplicateOfId: dupId,
+        warning: c.warning ? `${c.warning}; Possible duplicate of existing event` : 'Possible duplicate of existing event'
+      }
+    }
+    return c
+  })
+}
+
+/**
+ * RFC 4180 quote-aware CSV row parser for structured schedule CSVs.
+ */
+export function parseCsvLine(line: string): string[] {
+  const cells: string[] = []
+  let current = ''
+  let inQuotes = false
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') {
+        current += '"'
+        i++
+      } else if (ch === '"') {
+        inQuotes = false
+      } else {
+        current += ch
+      }
+    } else if (ch === '"') {
+      inQuotes = true
+    } else if (ch === ',') {
+      cells.push(current.trim())
+      current = ''
+    } else {
+      current += ch
+    }
+  }
+  cells.push(current.trim())
+  return cells
+}
+
+function normalizeDateString(raw: string): string | null {
+  const s = raw.trim()
+  if (!s) return null
+  // YYYY-MM-DD or YYYY/MM/DD
+  const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(s)
+  if (iso) {
+    return `${iso[1]}-${pad2(Number(iso[2]))}-${pad2(Number(iso[3]))}`
+  }
+  // DD/MM/YYYY or MM/DD/YYYY
+  const dmy = /^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$/.exec(s)
+  if (dmy) {
+    const p1 = Number(dmy[1])
+    const p2 = Number(dmy[2])
+    let y = Number(dmy[3])
+    if (y < 100) y += 2000
+    let day = p1
+    let month = p2
+    if (p1 <= 12 && p2 > 12) {
+      month = p1
+      day = p2
+    }
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return `${y}-${pad2(month)}-${pad2(day)}`
+    }
+  }
+  const dt = new Date(s)
+  if (!isNaN(dt.getTime())) {
+    return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`
+  }
+  return null
+}
+
+export function parseStructuredCsvSchedule(csvText: string): {
+  events: CandidateScheduleEvent[]
+  invalidEntries: Array<{ index: number; reason: string; excerpt?: string }>
+} {
+  const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0)
+  if (lines.length < 2) return { events: [], invalidEntries: [] }
+
+  const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase().trim())
+  const titleIdx = headers.findIndex(h => ['title', 'event', 'activity', 'summary', 'subject', 'name'].includes(h))
+  const dateIdx = headers.findIndex(h => ['start date', 'date', 'start_date', 'day'].includes(h))
+  if (titleIdx === -1 || dateIdx === -1) {
+    return { events: [], invalidEntries: [] }
+  }
+
+  const endDateIdx = headers.findIndex(h => ['end date', 'end_date'].includes(h))
+  const startTimeIdx = headers.findIndex(h => ['start time', 'time', 'start_time'].includes(h))
+  const endTimeIdx = headers.findIndex(h => ['end time', 'end_time'].includes(h))
+  const categoryIdx = headers.findIndex(h => ['category', 'type'].includes(h))
+  const locationIdx = headers.findIndex(h => ['location', 'room', 'venue'].includes(h))
+  const descIdx = headers.findIndex(h => ['description', 'notes', 'details'].includes(h))
+
+  const events: CandidateScheduleEvent[] = []
+  const invalidEntries: Array<{ index: number; reason: string; excerpt?: string }> = []
+
+  for (let i = 1; i < lines.length; i++) {
+    const cells = parseCsvLine(lines[i])
+    const title = (cells[titleIdx] || '').trim()
+    const rawDate = (cells[dateIdx] || '').trim()
+    const startDate = normalizeDateString(rawDate)
+
+    if (!title) {
+      invalidEntries.push({ index: i + 1, reason: 'Missing title', excerpt: lines[i].slice(0, 80) })
+      continue
+    }
+    if (!startDate) {
+      invalidEntries.push({ index: i + 1, reason: `Invalid date "${rawDate}"`, excerpt: title })
+      continue
+    }
+
+    const startTime = startTimeIdx !== -1 ? normalizeScheduleTime(cells[startTimeIdx] || '') || undefined : undefined
+    const endTime = endTimeIdx !== -1 ? normalizeScheduleTime(cells[endTimeIdx] || '') || undefined : undefined
+    const endDate = endDateIdx !== -1 ? normalizeDateString(cells[endDateIdx] || '') || startDate : startDate
+    const rawCat = categoryIdx !== -1 ? cells[categoryIdx] || '' : ''
+    const category = rawCat ? inferCategory(rawCat) : inferCategory(title)
+
+    events.push({
+      title,
+      description: descIdx !== -1 && cells[descIdx] ? cells[descIdx] : undefined,
+      category,
+      startDate,
+      startTime,
+      endDate,
+      endTime,
+      isAllDay: !startTime,
+      location: locationIdx !== -1 && cells[locationIdx] ? cells[locationIdx] : undefined,
+      sourceExcerpt: lines[i],
+      confidence: 'high'
+    })
+  }
+
+  return { events, invalidEntries }
 }
 
 const MONTH_NAMES = [
@@ -640,7 +799,7 @@ export async function ingestScheduleDocument(
     } catch {}
   } else if (cleanExt === 'ics') {
     rawText = buffer.toString('utf8')
-    const icsCandidates = parseIcsSchedule(rawText)
+    const icsReport = parseIcsScheduleDetailed(rawText)
     return {
       fileName,
       fileType: cleanExt,
@@ -648,9 +807,39 @@ export async function ingestScheduleDocument(
       fileHash,
       rawText,
       needsOcr: false,
-      candidates: icsCandidates
+      candidates: icsReport.events,
+      detectedTimezone: icsReport.detectedTimezone,
+      invalidEntries: icsReport.invalidEntries
     }
-  } else if (['xlsx', 'xls', 'csv'].includes(cleanExt)) {
+  } else if (cleanExt === 'csv') {
+    rawText = buffer.toString('utf8')
+    const structured = parseStructuredCsvSchedule(rawText)
+    if (structured.events.length > 0 || structured.invalidEntries.length > 0) {
+      return {
+        fileName,
+        fileType: cleanExt,
+        fileSize,
+        fileHash,
+        rawText,
+        needsOcr: false,
+        candidates: structured.events,
+        invalidEntries: structured.invalidEntries
+      }
+    }
+    // Fallback to generic spreadsheet text parsing
+    const workbook = XLSX.read(buffer, { type: 'buffer', raw: true })
+    const allLines: string[] = []
+    for (const name of workbook.SheetNames) {
+      const sheet = workbook.Sheets[name]
+      if (!sheet) continue
+      const csv = XLSX.utils.sheet_to_csv(sheet, { dateNF: 'yyyy-mm-dd' })
+      if (csv) {
+        allLines.push(`--- Sheet: ${name} ---`)
+        allLines.push(csv.replace(/,/g, ' | '))
+      }
+    }
+    rawText = allLines.join('\n')
+  } else if (['xlsx', 'xls'].includes(cleanExt)) {
     // Read spreadsheet
     const workbook = XLSX.read(buffer, { type: 'buffer', raw: true })
     const sheetNames = workbook.SheetNames

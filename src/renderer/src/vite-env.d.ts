@@ -14,6 +14,17 @@ export interface Task {
   due_time: string | null
   priority: 'low' | 'normal' | 'high'
   completed: number
+  status?: 'pending' | 'in_progress' | 'completed' | 'archived' | 'deleted'
+  completed_at?: string | null
+  archived_at?: string | null
+  deleted_at?: string | null
+  is_favorite?: number
+  in_my_day_date?: string | null
+  list_id?: number | null
+  reminder_time?: string | null
+  notes?: string | null
+  attachments?: string | null
+  recurrence_parent_id?: number | null
   category: string | null
   class_id: number | null
   estimated_minutes?: number | null
@@ -141,16 +152,25 @@ export interface HelloAPI {
   getStartupStatus(): Promise<any>
 
   // Tasks
-  listTasks(date?: string): Promise<Task[]>
+  listTasks(date?: string, options?: { includeArchived?: boolean; includeDeleted?: boolean }): Promise<Task[]>
   addTask(task: {
     title: string
     description?: string
     dueDate?: string
     dueTime?: string
     priority?: 'low' | 'normal' | 'high'
+    status?: 'pending' | 'in_progress' | 'completed' | 'archived' | 'deleted'
+    isFavorite?: boolean
+    inMyDayDate?: string | null
+    listId?: number | null
+    reminderTime?: string | null
+    notes?: string | null
+    attachments?: string | null
     category?: string
     classId?: number
     estimatedMinutes?: number | null
+    scheduledDate?: string | null
+    scheduledTime?: string | null
     recurrenceRule?: string | null
     subtasks?: string | null
   }): Promise<Task>
@@ -161,9 +181,18 @@ export interface HelloAPI {
     dueTime?: string | null
     priority?: 'low' | 'normal' | 'high'
     completed?: boolean
+    status?: 'pending' | 'in_progress' | 'completed' | 'archived' | 'deleted'
+    isFavorite?: boolean
+    inMyDayDate?: string | null
+    listId?: number | null
+    reminderTime?: string | null
+    notes?: string | null
+    attachments?: string | null
     category?: string | null
     classId?: number | null
     estimatedMinutes?: number | null
+    scheduledDate?: string | null
+    scheduledTime?: string | null
     recurrenceRule?: string | null
     subtasks?: string | null
   }): Promise<Task>
@@ -348,10 +377,57 @@ export interface HelloAPI {
     category?: string
     isPinned?: boolean
     isFavorite?: boolean
+    unlockDate?: string | null
   }): Promise<import('./types').SelahReminder>
   deleteMomentsReminder(id: number): Promise<boolean>
   toggleMomentsReminderPinned(id: number): Promise<boolean>
   toggleMomentsReminderFavorite(id: number): Promise<boolean>
+  toggleMomentsReflectionFavorite?(id: number): Promise<boolean>
+  bulkDeleteMomentsReminders?(ids: number[]): Promise<number>
+  bulkDeleteScheduleEvents?(ids: number[]): Promise<number>
+
+  // Task Lifecycle & Bulk Actions (Selah 2.0)
+  setTaskStatus?(id: number, status: 'pending' | 'in_progress' | 'completed' | 'archived' | 'deleted'): Promise<Task>
+  archiveTask?(id: number): Promise<Task>
+  restoreTask?(id: number): Promise<Task>
+  bulkCompleteTasks?(ids: number[], completed?: boolean): Promise<number>
+  bulkArchiveTasks?(ids: number[]): Promise<number>
+  bulkDeleteTasks?(ids: number[], permanent?: boolean): Promise<number>
+  bulkRestoreTasks?(ids: number[]): Promise<number>
+  bulkMoveTasks?(ids: number[], category: string | null, listId?: number | null): Promise<number>
+  bulkFavoriteTasks?(ids: number[], isFavorite: boolean): Promise<number>
+
+  // Unified Favorites
+  listFavorites?(filters?: { entityType?: string; search?: string; category?: string }): Promise<import('./types').UnifiedFavoriteItem[]>
+  toggleFavorite?(entityType: import('./types').FavoriteEntityType, entityId: number): Promise<boolean>
+  bulkRemoveFavorites?(items: Array<{ entityType: import('./types').FavoriteEntityType; entityId: number }>): Promise<number>
+
+  // Task Lists
+  listTaskLists?(): Promise<import('./types').TaskList[]>
+  createTaskList?(payload: { name: string; groupName?: string | null; color?: string | null; icon?: string | null }): Promise<import('./types').TaskList>
+  deleteTaskList?(id: number): Promise<boolean>
+
+  // Goals & Intentions
+  listGoals?(status?: 'active' | 'completed' | 'archived'): Promise<import('./types').GoalItem[]>
+  saveGoal?(payload: {
+    id?: number
+    title: string
+    description?: string | null
+    targetDate?: string | null
+    category?: string
+    milestones?: string | null
+    reflectionNotes?: string | null
+    progress?: number
+    status?: 'active' | 'completed' | 'archived'
+    isFavorite?: boolean
+  }): Promise<import('./types').GoalItem>
+  deleteGoal?(id: number): Promise<boolean>
+
+  // Backgrounds & Personalization
+  listCustomBackgrounds?(): Promise<import('./types').BackgroundAsset[]>
+  pickAndImportBackground?(): Promise<{ record: import('./types').BackgroundAsset; dataUrl: string } | null>
+  readBackgroundDataUrl?(filePath: string): Promise<string | null>
+  deleteCustomBackground?(id: number): Promise<boolean>
 
   // Application Info
   getAppVersion(): Promise<string>

@@ -91,9 +91,12 @@ export function SelahMomentsWidget({
       }}
     >
       <div className="moments-widget-header">
-        <div className="moments-widget-badge">
-          <Sparkles size={11} className="moments-sparkle-icon" />
-          <span>YOUR SPACE TO PAUSE</span>
+        <div className="moments-widget-title-row">
+          <Feather size={14} className="moments-feather-icon" />
+          <h4 className="moments-widget-title">A little reminder</h4>
+          {dailyMessage?.source_type === 'scripture' && dailyMessage.scripture_ref && (
+            <span className="moments-scripture-pill">{dailyMessage.scripture_ref}</span>
+          )}
         </div>
         <div className="moments-widget-actions" onClick={e => e.stopPropagation()}>
           <button
@@ -118,14 +121,6 @@ export function SelahMomentsWidget({
       </div>
 
       <div className="moments-widget-body">
-        <div className="moments-widget-title-row">
-          <Feather size={14} className="moments-feather-icon" />
-          <h4 className="moments-widget-title">A little reminder</h4>
-          {dailyMessage?.source_type === 'scripture' && dailyMessage.scripture_ref && (
-            <span className="moments-scripture-pill">{dailyMessage.scripture_ref}</span>
-          )}
-        </div>
-
         <p className="moments-widget-quote">
           &ldquo;{messageText}&rdquo;
         </p>

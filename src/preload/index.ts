@@ -6,9 +6,18 @@ export interface TaskPayload {
   dueDate?: string
   dueTime?: string
   priority?: 'low' | 'normal' | 'high'
+  status?: 'pending' | 'in_progress' | 'completed' | 'archived' | 'deleted'
+  isFavorite?: boolean
+  inMyDayDate?: string | null
+  listId?: number | null
+  reminderTime?: string | null
+  notes?: string | null
+  attachments?: string | null
   category?: string
   classId?: number
   estimatedMinutes?: number | null
+  scheduledDate?: string | null
+  scheduledTime?: string | null
   recurrenceRule?: string | null
   subtasks?: string | null
 }
@@ -20,9 +29,18 @@ export interface TaskUpdatePayload {
   dueTime?: string | null
   priority?: 'low' | 'normal' | 'high'
   completed?: boolean
+  status?: 'pending' | 'in_progress' | 'completed' | 'archived' | 'deleted'
+  isFavorite?: boolean
+  inMyDayDate?: string | null
+  listId?: number | null
+  reminderTime?: string | null
+  notes?: string | null
+  attachments?: string | null
   category?: string | null
   classId?: number | null
   estimatedMinutes?: number | null
+  scheduledDate?: string | null
+  scheduledTime?: string | null
   recurrenceRule?: string | null
   subtasks?: string | null
 }
@@ -98,15 +116,27 @@ const api = {
   getStartupStatus: () => ipcRenderer.invoke('settings:get-startup-status'),
 
   // Tasks
-  listTasks: (date?: string) => ipcRenderer.invoke('tasks:list', date),
+  listTasks: (date?: string, options?: { includeArchived?: boolean; includeDeleted?: boolean }) =>
+    ipcRenderer.invoke('tasks:list', date, options),
   addTask: (task: TaskPayload) => ipcRenderer.invoke('tasks:add', task),
   updateTask: (id: number, payload: TaskUpdatePayload) => ipcRenderer.invoke('tasks:update', id, payload),
   toggleTask: (id: number, completed: boolean) => ipcRenderer.invoke('tasks:toggle', id, completed),
+  setTaskStatus: (id: number, status: 'pending' | 'in_progress' | 'completed' | 'archived' | 'deleted') =>
+    ipcRenderer.invoke('tasks:set-status', id, status),
+  archiveTask: (id: number) => ipcRenderer.invoke('tasks:archive', id),
+  restoreTask: (id: number) => ipcRenderer.invoke('tasks:restore', id),
   deleteTask: (id: number) => ipcRenderer.invoke('tasks:delete', id),
   rolloverTasks: (fromDate: string, toDate: string) => ipcRenderer.invoke('tasks:rollover', fromDate, toDate),
   rescheduleOverdueTasks: (todayKey: string) => ipcRenderer.invoke('tasks:reschedule-overdue', todayKey),
   scheduleTask: (taskId: number, date: string, time?: string, durationMinutes?: number) =>
     ipcRenderer.invoke('tasks:schedule', taskId, date, time, durationMinutes),
+  bulkCompleteTasks: (ids: number[], completed?: boolean) => ipcRenderer.invoke('tasks:bulk-complete', ids, completed),
+  bulkArchiveTasks: (ids: number[]) => ipcRenderer.invoke('tasks:bulk-archive', ids),
+  bulkDeleteTasks: (ids: number[], permanent?: boolean) => ipcRenderer.invoke('tasks:bulk-delete', ids, permanent),
+  bulkRestoreTasks: (ids: number[]) => ipcRenderer.invoke('tasks:bulk-restore', ids),
+  bulkMoveTasks: (ids: number[], category: string | null, listId?: number | null) =>
+    ipcRenderer.invoke('tasks:bulk-move', ids, category, listId),
+  bulkFavoriteTasks: (ids: number[], isFavorite: boolean) => ipcRenderer.invoke('tasks:bulk-favorite', ids, isFavorite),
 
   // Focus View & Timer
   getActiveTimer: () => ipcRenderer.invoke('timer:get-active'),
@@ -203,6 +233,34 @@ const api = {
   deleteMomentsReminder: (id: number) => ipcRenderer.invoke('moments:delete-reminder', id),
   toggleMomentsReminderPinned: (id: number) => ipcRenderer.invoke('moments:toggle-reminder-pinned', id),
   toggleMomentsReminderFavorite: (id: number) => ipcRenderer.invoke('moments:toggle-reminder-favorite', id),
+  toggleMomentsReflectionFavorite: (id: number) => ipcRenderer.invoke('moments:toggle-reflection-favorite', id),
+  bulkDeleteMomentsReminders: (ids: number[]) => ipcRenderer.invoke('moments:bulk-delete-reminders', ids),
+  bulkDeleteScheduleEvents: (ids: number[]) => ipcRenderer.invoke('schedules:bulk-delete', ids),
+
+  // Unified Favorites
+  listFavorites: (filters?: { entityType?: string; search?: string; category?: string }) =>
+    ipcRenderer.invoke('favorites:list', filters),
+  toggleFavorite: (entityType: 'task' | 'message' | 'reminder' | 'reflection' | 'goal', entityId: number) =>
+    ipcRenderer.invoke('favorites:toggle', entityType, entityId),
+  bulkRemoveFavorites: (items: Array<{ entityType: string; entityId: number }>) =>
+    ipcRenderer.invoke('favorites:bulk-remove', items),
+
+  // Task Lists
+  listTaskLists: () => ipcRenderer.invoke('lists:list'),
+  createTaskList: (payload: { name: string; groupName?: string | null; color?: string | null; icon?: string | null }) =>
+    ipcRenderer.invoke('lists:create', payload),
+  deleteTaskList: (id: number) => ipcRenderer.invoke('lists:delete', id),
+
+  // Goals & Intentions
+  listGoals: (status?: 'active' | 'completed' | 'archived') => ipcRenderer.invoke('goals:list', status),
+  saveGoal: (payload: any) => ipcRenderer.invoke('goals:save', payload),
+  deleteGoal: (id: number) => ipcRenderer.invoke('goals:delete', id),
+
+  // Backgrounds & Personalization
+  listCustomBackgrounds: () => ipcRenderer.invoke('backgrounds:list'),
+  pickAndImportBackground: () => ipcRenderer.invoke('backgrounds:pick-and-import'),
+  readBackgroundDataUrl: (filePath: string) => ipcRenderer.invoke('backgrounds:read-data-url', filePath),
+  deleteCustomBackground: (id: number) => ipcRenderer.invoke('backgrounds:delete', id),
 
   // Application Info
   getAppVersion: () => ipcRenderer.invoke('app:get-version'),

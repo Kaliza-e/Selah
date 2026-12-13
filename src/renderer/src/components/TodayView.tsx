@@ -18,6 +18,8 @@ import { ExamCountdownCard } from './ExamCountdownCard'
 import { SelahMomentsWidget } from './moments/SelahMomentsWidget'
 import { formatTaskDate, isTaskOverdue } from '../lib/dateUtils'
 import { formatDurationDisplay } from '../lib/durationUtils'
+import { partitionMyDayTasks, getMyDaySuggestions } from '../../../shared/taskDomain'
+import { BIBLE_VERSE_BACKDROPS } from '../../../shared/backgroundLibrary'
 
 interface TodayViewProps {
   today: Date
@@ -152,13 +154,28 @@ export function TodayView({
     return todaysSubjects[0] || null
   }, [todaysSubjects, today])
 
-  // Today's tasks (due today, scheduled today, or unassigned date)
-  const todaysTasks = useMemo(() => {
-    return tasks.filter(t => t.due_date === todayKey || t.scheduled_date === todayKey || t.due_date === null)
-  }, [tasks, todayKey])
+  // Today's tasks partitioned cleanly via single-source-of-truth domain rules
+  // Completed tasks NEVER reappear in the active pending list
+  const { active: activeTodayTasks, completedToday } = useMemo(
+    () => partitionMyDayTasks(tasks, todayKey),
+    [tasks, todayKey]
+  )
 
-  const completedCount = todaysTasks.filter(t => Boolean(t.completed)).length
-  const progressPercent = todaysTasks.length > 0 ? (completedCount / todaysTasks.length) * 100 : 0
+  const threeDaysAheadKey = useMemo(() => {
+    const d = new Date(today)
+    d.setDate(d.getDate() + 3)
+    return toDateKey(d)
+  }, [today])
+
+  const myDaySuggestions = useMemo(
+    () => getMyDaySuggestions(tasks, todayKey, threeDaysAheadKey),
+    [tasks, todayKey, threeDaysAheadKey]
+  )
+
+  const todaysTasks = activeTodayTasks
+  const totalTodayCount = activeTodayTasks.length + completedToday.length
+  const completedCount = completedToday.length
+  const progressPercent = totalTodayCount > 0 ? (completedCount / totalTodayCount) * 100 : 0
 
   // ================= COMPACT FLOATING WIDGET LAYOUT =================
   if (isCompact) {
@@ -691,11 +708,60 @@ export function TodayView({
               className="link-action"
               onClick={() => onNavigate('tasks')}
             >
-              View All
+              View All ({completedCount} done today)
             </button>
           </div>
         </div>
       </div>
+
+      {/* My Day Suggestions — User stays in control, never auto-duplicates */}
+      {myDaySuggestions.length > 0 && (
+        <div className="app-card" style={{ gap: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="section-sublabel" style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+              Suggested for My Day
+            </span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              {myDaySuggestions.length} available
+            </span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {myDaySuggestions.slice(0, 4).map(({ task, reason }) => (
+              <div
+                key={task.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  padding: '8px 10px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-card-inner)'
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {task.title}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{reason}</div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ fontSize: 11.5, padding: '4px 10px', flexShrink: 0 }}
+                  onClick={async () => {
+                    await window.hello11824.updateTask(task.id, { inMyDayDate: todayKey })
+                    await onRefreshTasks?.()
+                    onShowMessage?.(`Added "${task.title}" to My Day`)
+                  }}
+                >
+                  <Plus size={12} /> Add to My Day
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

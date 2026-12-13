@@ -10,27 +10,59 @@ function pad2(n: number): string {
 }
 
 
-function parseIcsDate(raw: string): { date: string; time: string | null; isAllDay: boolean } {
-  // Strip params like VALUE=DATE: or TZID=...:
-  const val = raw.includes(':') ? raw.split(':').pop()! : raw
+export interface ParsedIcsDate {
+  date: string
+  time: string | null
+  isAllDay: boolean
+  timezone: string | null
+  valid: boolean
+}
+
+function parseIcsDate(raw: string): ParsedIcsDate {
+  // Extract TZID parameter if present (e.g. DTSTART;TZID=America/New_York:20260907T090000)
+  const tzMatch = /TZID=([^:;]+)/i.exec(raw)
+  const tzid = tzMatch ? tzMatch[1].trim() : null
+
+  const colonIdx = raw.indexOf(':')
+  const val = colonIdx !== -1 ? raw.slice(colonIdx + 1) : raw
   const clean = val.trim()
 
-  if (clean.length === 8) {
-    // YYYYMMDD
+  if (/^\d{8}$/.test(clean)) {
     const y = clean.slice(0, 4)
     const m = clean.slice(4, 6)
     const d = clean.slice(6, 8)
-    return { date: `${y}-${m}-${d}`, time: null, isAllDay: true }
+    return { date: `${y}-${m}-${d}`, time: null, isAllDay: true, timezone: tzid, valid: true }
   }
 
-  const dtMatch = clean.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?Z?$/)
+  const dtMatch = clean.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?$/)
   if (dtMatch) {
-    const y = dtMatch[1]
-    const m = dtMatch[2]
-    const d = dtMatch[3]
-    const hh = dtMatch[4]
-    const mm = dtMatch[5]
-    return { date: `${y}-${m}-${d}`, time: `${hh}:${mm}`, isAllDay: false }
+    const y = Number(dtMatch[1])
+    const m = Number(dtMatch[2])
+    const d = Number(dtMatch[3])
+    const hh = Number(dtMatch[4])
+    const mm = Number(dtMatch[5])
+    const ss = dtMatch[6] ? Number(dtMatch[6]) : 0
+    const isUtc = dtMatch[7] === 'Z'
+
+    if (isUtc) {
+      // Convert UTC timestamp accurately to local wall-clock date/time
+      const utcDate = new Date(Date.UTC(y, m - 1, d, hh, mm, ss))
+      return {
+        date: `${utcDate.getFullYear()}-${pad2(utcDate.getMonth() + 1)}-${pad2(utcDate.getDate())}`,
+        time: `${pad2(utcDate.getHours())}:${pad2(utcDate.getMinutes())}`,
+        isAllDay: false,
+        timezone: 'UTC',
+        valid: true
+      }
+    }
+
+    return {
+      date: `${dtMatch[1]}-${dtMatch[2]}-${dtMatch[3]}`,
+      time: `${dtMatch[4]}:${dtMatch[5]}`,
+      isAllDay: false,
+      timezone: tzid || 'Local',
+      valid: true
+    }
   }
 
   // Fallback: try JS Date
@@ -41,32 +73,46 @@ function parseIcsDate(raw: string): { date: string; time: string | null; isAllDa
     const d = pad2(parsed.getDate())
     const hh = pad2(parsed.getHours())
     const mm = pad2(parsed.getMinutes())
-    return { date: `${y}-${m}-${d}`, time: `${hh}:${mm}`, isAllDay: false }
+    return { date: `${y}-${m}-${d}`, time: `${hh}:${mm}`, isAllDay: false, timezone: tzid, valid: true }
   }
 
-  const today = new Date().toISOString().slice(0, 10)
-  return { date: today, time: null, isAllDay: true }
+  return { date: '', time: null, isAllDay: true, timezone: tzid, valid: false }
+}
+
+export interface IcsParseReport {
+  events: CandidateScheduleEvent[]
+  detectedTimezone: string | null
+  invalidEntries: Array<{ index: number; reason: string; excerpt?: string }>
 }
 
 /**
- * Parses an iCalendar (.ics) text payload into candidate schedule events
+ * Parses an iCalendar (.ics) text payload into candidate schedule events with timezone and error reporting.
  */
-export function parseIcsSchedule(icsText: string): CandidateScheduleEvent[] {
+export function parseIcsScheduleDetailed(icsText: string): IcsParseReport {
   const events: CandidateScheduleEvent[] = []
+  const invalidEntries: Array<{ index: number; reason: string; excerpt?: string }> = []
+  let detectedTimezone: string | null = null
 
   // Unfold folded lines (lines starting with space or tab)
   const unfolded = icsText.replace(/\r\n[ \t]|\r[ \t]|\n[ \t]/g, '')
   const lines = unfolded.split(/\r\n|\r|\n/)
 
   let inVevent = false
-  let currentEvent: Partial<CandidateScheduleEvent> = {}
+  let eventIndex = 0
+  let currentEvent: Partial<CandidateScheduleEvent> & { _dateInvalid?: boolean; _tz?: string | null } = {}
 
   for (const rawLine of lines) {
     const line = rawLine.trim()
     if (!line) continue
 
+    if (!inVevent && line.toUpperCase().startsWith('X-WR-TIMEZONE:')) {
+      detectedTimezone = line.slice('X-WR-TIMEZONE:'.length).trim() || null
+      continue
+    }
+
     if (line === 'BEGIN:VEVENT') {
       inVevent = true
+      eventIndex++
       currentEvent = {
         confidence: 'high',
         isAllDay: true
@@ -75,20 +121,33 @@ export function parseIcsSchedule(icsText: string): CandidateScheduleEvent[] {
     }
 
     if (line === 'END:VEVENT') {
-      if (inVevent && currentEvent.title && currentEvent.startDate) {
-        events.push({
-          title: currentEvent.title,
-          description: currentEvent.description || undefined,
-          category: currentEvent.category || inferCategory(currentEvent.title),
-          startDate: currentEvent.startDate,
-          startTime: currentEvent.startTime || undefined,
-          endDate: currentEvent.endDate || undefined,
-          endTime: currentEvent.endTime || undefined,
-          isAllDay: currentEvent.isAllDay ?? true,
-          location: currentEvent.location || undefined,
-          recurrenceRule: currentEvent.recurrenceRule || undefined,
-          confidence: 'high'
-        })
+      if (inVevent) {
+        if (!currentEvent.title) {
+          invalidEntries.push({ index: eventIndex, reason: 'Missing event SUMMARY/title' })
+        } else if (!currentEvent.startDate || currentEvent._dateInvalid) {
+          invalidEntries.push({
+            index: eventIndex,
+            reason: `Invalid or missing DTSTART for "${currentEvent.title}"`,
+            excerpt: currentEvent.title
+          })
+        } else {
+          if (!detectedTimezone && currentEvent._tz) {
+            detectedTimezone = currentEvent._tz
+          }
+          events.push({
+            title: currentEvent.title,
+            description: currentEvent.description || undefined,
+            category: currentEvent.category || inferCategory(currentEvent.title),
+            startDate: currentEvent.startDate,
+            startTime: currentEvent.startTime || undefined,
+            endDate: currentEvent.endDate || undefined,
+            endTime: currentEvent.endTime || undefined,
+            isAllDay: currentEvent.isAllDay ?? true,
+            location: currentEvent.location || undefined,
+            recurrenceRule: currentEvent.recurrenceRule || undefined,
+            confidence: 'high'
+          })
+        }
       }
       inVevent = false
       currentEvent = {}
@@ -106,21 +165,28 @@ export function parseIcsSchedule(icsText: string): CandidateScheduleEvent[] {
     // Unescape iCal backslashes: \, -> , ; \; -> ; ; \n -> newline
     const val = rawVal.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1').trim()
 
-    if (keyPart === 'SUMMARY') {
+    if (keyPart === 'SUMMARY' || keyPart.startsWith('SUMMARY;')) {
       currentEvent.title = val
-    } else if (keyPart === 'DESCRIPTION') {
+    } else if (keyPart === 'DESCRIPTION' || keyPart.startsWith('DESCRIPTION;')) {
       currentEvent.description = val
-    } else if (keyPart === 'LOCATION') {
+    } else if (keyPart === 'LOCATION' || keyPart.startsWith('LOCATION;')) {
       currentEvent.location = val
     } else if (keyPart.startsWith('DTSTART')) {
       const parsed = parseIcsDate(line)
-      currentEvent.startDate = parsed.date
-      currentEvent.startTime = parsed.time || undefined
-      currentEvent.isAllDay = parsed.isAllDay
+      if (!parsed.valid) {
+        currentEvent._dateInvalid = true
+      } else {
+        currentEvent.startDate = parsed.date
+        currentEvent.startTime = parsed.time || undefined
+        currentEvent.isAllDay = parsed.isAllDay
+        currentEvent._tz = parsed.timezone
+      }
     } else if (keyPart.startsWith('DTEND')) {
       const parsed = parseIcsDate(line)
-      currentEvent.endDate = parsed.date
-      currentEvent.endTime = parsed.time || undefined
+      if (parsed.valid) {
+        currentEvent.endDate = parsed.date
+        currentEvent.endTime = parsed.time || undefined
+      }
     } else if (keyPart === 'CATEGORIES') {
       currentEvent.category = inferCategory(val)
     } else if (keyPart.startsWith('RRULE')) {
@@ -128,7 +194,14 @@ export function parseIcsSchedule(icsText: string): CandidateScheduleEvent[] {
     }
   }
 
-  return events
+  return { events, detectedTimezone, invalidEntries }
+}
+
+/**
+ * Parses an iCalendar (.ics) text payload into candidate schedule events
+ */
+export function parseIcsSchedule(icsText: string): CandidateScheduleEvent[] {
+  return parseIcsScheduleDetailed(icsText).events
 }
 
 function escapeIcsText(str: string): string {
@@ -141,7 +214,7 @@ function formatIcsDateTime(dateStr: string, timeStr?: string | null): string {
     return `;VALUE=DATE:${cleanDate}`
   }
   const cleanTime = timeStr.replace(/:/g, '')
-  return `:${cleanDate}T${cleanTime.padEnd(6, '0')}Z`
+  return `:${cleanDate}T${cleanTime.padEnd(6, '0')}`
 }
 
 /**

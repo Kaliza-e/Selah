@@ -301,7 +301,7 @@ jobs:
   publish-release:
     name: Verify Checksums & Publish GitHub Release
     needs: [verify, build-windows, build-macos, build-linux]
-    if: needs.verify.outputs.should_release == 'true'
+    if: always() && needs.verify.outputs.should_release == 'true' && (needs.build-windows.result == 'success' || needs.build-macos.result == 'success' || needs.build-linux.result == 'success')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Main for Manifest Sync
@@ -386,11 +386,15 @@ jobs:
           fail_on_unmatched_files: true
           files: dist-release/*
 
-      - name: Sync release-manifest.json to Main
+      - name: Sync release-manifest.json to Main & Website
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add release-manifest.json
+          if [ -d "website/public" ]; then
+            cp release-manifest.json website/public/release-manifest.json
+            git add website/public/release-manifest.json
+          fi
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): sync release-manifest.json for ${{ needs.verify.outputs.release_tag }} [skip ci]"
             git pull --rebase --autostash origin main

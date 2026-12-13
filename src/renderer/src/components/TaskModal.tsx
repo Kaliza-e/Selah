@@ -3,6 +3,9 @@ import { X, Calendar, Clock, Check, Repeat, Plus, Trash2, Wand2 } from 'lucide-r
 import { Task, SubtaskItem, toDateKey } from '../types'
 import { parseNaturalLanguageTask, ParsedTaskInput } from '../../../shared/nlParser'
 import { DurationPicker } from './DurationPicker'
+import { SelahSelect } from './ui/SelahSelect'
+import { SelahDatePicker } from './ui/SelahDatePicker'
+import { SelahTimePicker } from './ui/SelahTimePicker'
 
 interface TaskModalProps {
   isOpen: boolean
@@ -286,21 +289,21 @@ export function TaskModal({ isOpen, onClose, task, defaultDate, onSave }: TaskMo
             <div className="form-grid-2">
               <div className="input-group">
                 <label className="input-label">Due Date</label>
-                <input
-                  type="date"
-                  className="input-field"
+                <SelahDatePicker
                   value={dueDate}
-                  onChange={e => setDueDate(e.target.value)}
+                  onChange={setDueDate}
+                  placeholder="Choose due date"
+                  ariaLabel="Due Date"
                 />
               </div>
 
               <div className="input-group">
                 <label className="input-label">Due Time</label>
-                <input
-                  type="time"
-                  className="input-field"
+                <SelahTimePicker
                   value={dueTime}
-                  onChange={e => setDueTime(e.target.value)}
+                  onChange={setDueTime}
+                  placeholder="Choose due time"
+                  ariaLabel="Due Time"
                 />
               </div>
             </div>
@@ -308,15 +311,16 @@ export function TaskModal({ isOpen, onClose, task, defaultDate, onSave }: TaskMo
             <div className="form-grid-2">
               <div className="input-group">
                 <label className="input-label">Priority</label>
-                <select
-                  className="select-field"
+                <SelahSelect
                   value={priority}
-                  onChange={e => setPriority(e.target.value as 'low' | 'normal' | 'high')}
-                >
-                  <option value="low">Low Priority</option>
-                  <option value="normal">Normal Priority</option>
-                  <option value="high">High Priority</option>
-                </select>
+                  onChange={val => setPriority(val as 'low' | 'normal' | 'high')}
+                  ariaLabel="Priority"
+                  options={[
+                    { value: 'low', label: 'Low Priority' },
+                    { value: 'normal', label: 'Normal Priority' },
+                    { value: 'high', label: 'High Priority' }
+                  ]}
+                />
               </div>
 
               <div className="input-group">
@@ -345,17 +349,21 @@ export function TaskModal({ isOpen, onClose, task, defaultDate, onSave }: TaskMo
               <label className="input-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Repeat size={12} /> Repeat
               </label>
-              <select
-                className="select-field"
+              <SelahSelect
                 value={recurrenceRule}
-                onChange={e => setRecurrenceRule(e.target.value)}
-              >
-                <option value="">Does not repeat</option>
-                <option value="daily">Every day</option>
-                <option value="weekdays">Every weekday (Mon-Fri)</option>
-                <option value="weekly">Every week</option>
-                <option value="monthly">Every month</option>
-              </select>
+                onChange={setRecurrenceRule}
+                ariaLabel="Repeat"
+                options={[
+                  { value: '', label: 'Does not repeat' },
+                  { value: 'daily', label: 'Every day' },
+                  { value: 'weekdays', label: 'Every weekday (Mon–Fri)' },
+                  { value: 'weekly', label: 'Every week' },
+                  { value: 'monthly', label: 'Every month' },
+                  { value: 'yearly', label: 'Every year' },
+                  { value: 'every:2:weeks', label: 'Every 2 weeks' },
+                  { value: 'every:3:days', label: 'Every 3 days' }
+                ]}
+              />
             </div>
 
             {/* Subtasks Checklist */}

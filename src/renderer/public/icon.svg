@@ -1,6 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="8" fill="#141a2e"/>
-  <circle cx="16" cy="16" r="10" stroke="#818cf8" stroke-width="2.5" fill="none"/>
-  <path d="M16 10v6l4 2.5" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
-  <circle cx="16" cy="16" r="2.5" fill="#a855f7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Selah Logo">
+  <!-- Deep Plum rounded canvas -->
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="#1b1429"/>
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="none" stroke="#3c2d58" stroke-width="8"/>
+
+  <!-- Rising Sun in Restrained Warm Gold behind the open Bible -->
+  <path d="M 164 268 A 92 92 0 0 1 348 268 Z" fill="#d4af63"/>
+
+  <!-- Subtle Cross formed in the negative space of the rising sun -->
+  <rect x="246" y="184" width="20" height="84" rx="3" fill="#1b1429"/>
+  <rect x="218" y="212" width="76" height="18" rx="3" fill="#1b1429"/>
+
+  <!-- Subtle sunlit horizon rays -->
+  <line x1="256" y1="126" x2="256" y2="152" stroke="#d4af63" stroke-width="10" stroke-linecap="round"/>
+  <line x1="172" y1="158" x2="190" y2="176" stroke="#d4af63" stroke-width="9" stroke-linecap="round"/>
+  <line x1="340" y1="158" x2="322" y2="176" stroke="#d4af63" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- Open Bible — Left Page (Warm Ivory) -->
+  <path d="M 104 252 C 154 240, 206 244, 248 272 L 248 378 C 206 354, 154 352, 104 364 Z" fill="#f7f3eb"/>
+  <!-- Open Bible — Right Page (Warm Ivory) -->
+  <path d="M 408 252 C 358 240, 306 244, 264 272 L 264 378 C 306 354, 358 352, 408 364 Z" fill="#f7f3eb"/>
+
+  <!-- Soft Lavender Page Lines & Spine -->
+  <path d="M 96 266 L 96 376 C 148 364, 204 366, 256 392 C 308 366, 364 364, 416 376 L 416 266" fill="none" stroke="#b59af6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="256" y1="274" x2="256" y2="386" stroke="#7c5fb8" stroke-width="8" stroke-linecap="round"/>
 </svg>

@@ -4,6 +4,10 @@ import { join } from 'node:path'
 import { existsSync, mkdirSync, readFileSync, copyFileSync, readdirSync, unlinkSync } from 'node:fs'
 import { encryptAtRest, decryptAtRest } from './security'
 import { APP_CONFIG } from '../shared/appConfig'
+import { computeNextRecurrenceDate, isValidRecurrenceRule, resetSubtasksForRecurrence } from '../shared/recurrence'
+import type { TaskStatus } from '../shared/taskDomain'
+
+export type { TaskStatus }
 
 export interface TaskRecord {
   id: number
@@ -13,6 +17,17 @@ export interface TaskRecord {
   due_time: string | null
   priority: 'low' | 'normal' | 'high'
   completed: number
+  status?: TaskStatus
+  completed_at?: string | null
+  archived_at?: string | null
+  deleted_at?: string | null
+  is_favorite?: number
+  in_my_day_date?: string | null
+  list_id?: number | null
+  reminder_time?: string | null
+  notes?: string | null
+  attachments?: string | null
+  recurrence_parent_id?: number | null
   category: string | null
   class_id: number | null
   estimated_minutes?: number | null
@@ -22,6 +37,79 @@ export interface TaskRecord {
   total_time_spent_seconds?: number
   recurrence_rule?: string | null
   subtasks?: string | null
+  created_at: string
+}
+
+export interface TaskListRecord {
+  id: number
+  name: string
+  group_name: string | null
+  color: string | null
+  icon: string | null
+  sort_order: number
+  created_at: string
+}
+
+export type FavoriteEntityType = 'task' | 'message' | 'reminder' | 'reflection' | 'goal'
+
+export interface FavoriteRecord {
+  id: number
+  entity_type: FavoriteEntityType
+  entity_id: number
+  created_at: string
+}
+
+export interface UnifiedFavoriteItem {
+  favorite_id: number
+  entity_type: FavoriteEntityType
+  entity_id: number
+  title: string
+  subtitle: string | null
+  category: string | null
+  created_at: string
+  meta?: Record<string, unknown>
+}
+
+export interface ScheduledNotificationRecord {
+  id: number
+  notification_key: string
+  entity_type: 'task' | 'class' | 'schedule_event' | 'free_slot' | 'future_message'
+  entity_id: number
+  occurrence_key: string
+  title: string
+  body: string
+  scheduled_for: string
+  status: 'pending' | 'delivered' | 'cancelled' | 'missed'
+  delivered_at: string | null
+  cancelled_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface GoalRecord {
+  id: number
+  title: string
+  description: string | null
+  target_date: string | null
+  category: string
+  milestones: string | null
+  reflection_notes: string | null
+  progress: number
+  status: 'active' | 'completed' | 'archived'
+  is_favorite: number
+  created_at: string
+  updated_at: string
+}
+
+export interface BackgroundAssetRecord {
+  id: number
+  name: string
+  file_path: string
+  category: string
+  position_x: number
+  position_y: number
+  scale: number
+  dimming: number
   created_at: string
 }
 
@@ -165,7 +253,9 @@ export interface SelahReflectionRecord {
   prompt_id: number | null
   prompt_question: string
   category: string
+  title?: string | null
   response_text: string
+  is_favorite?: number
   created_at: string
   updated_at: string
 }
@@ -177,6 +267,8 @@ export interface SelahReminderRecord {
   category: string
   is_pinned: number
   is_favorite: number
+  unlock_date?: string | null
+  unlock_notified?: number
   created_at: string
   updated_at: string
 }
@@ -670,6 +762,141 @@ export function initDatabase(): Database.Database {
     }
   }
 
+  if (currentVersion < 9) {
+    try {
+      const addColIfMissing = (table: string, col: string, def: string) => {
+        const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
+        if (!cols.some(c => c.name === col)) {
+          db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def};`)
+        }
+      }
+
+      // 1. Expand tasks table with full lifecycle state, favorites, My Day, lists, reminders, notes/attachments
+      addColIfMissing('tasks', 'status', "TEXT NOT NULL DEFAULT 'pending'")
+      addColIfMissing('tasks', 'completed_at', 'TEXT')
+      addColIfMissing('tasks', 'archived_at', 'TEXT')
+      addColIfMissing('tasks', 'deleted_at', 'TEXT')
+      addColIfMissing('tasks', 'is_favorite', 'INTEGER NOT NULL DEFAULT 0')
+      addColIfMissing('tasks', 'in_my_day_date', 'TEXT')
+      addColIfMissing('tasks', 'list_id', 'INTEGER')
+      addColIfMissing('tasks', 'reminder_time', 'TEXT')
+      addColIfMissing('tasks', 'notes', 'TEXT')
+      addColIfMissing('tasks', 'attachments', 'TEXT')
+      addColIfMissing('tasks', 'recurrence_parent_id', 'INTEGER')
+
+      // Sync existing completed flags into status column
+      db.exec(`
+        UPDATE tasks SET status = 'completed', completed_at = COALESCE(completed_at, created_at)
+        WHERE completed = 1 AND status = 'pending';
+      `)
+
+      // 2. Expand reflections and reminders
+      addColIfMissing('selah_moments_reflections', 'title', 'TEXT')
+      addColIfMissing('selah_moments_reflections', 'is_favorite', 'INTEGER NOT NULL DEFAULT 0')
+      addColIfMissing('selah_moments_reminders', 'unlock_date', 'TEXT')
+      addColIfMissing('selah_moments_reminders', 'unlock_notified', 'INTEGER NOT NULL DEFAULT 0')
+
+      // 3. Create task_lists, scheduled_notifications, favorites, goals, and backgrounds tables
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS task_lists (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          group_name TEXT,
+          color TEXT,
+          icon TEXT,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS scheduled_notifications (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          notification_key TEXT UNIQUE NOT NULL,
+          entity_type TEXT NOT NULL,
+          entity_id INTEGER NOT NULL,
+          occurrence_key TEXT NOT NULL,
+          title TEXT NOT NULL,
+          body TEXT NOT NULL,
+          scheduled_for TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending',
+          delivered_at TEXT,
+          cancelled_at TEXT,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS favorites (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          entity_type TEXT NOT NULL,
+          entity_id INTEGER NOT NULL,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE(entity_type, entity_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS goals (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          description TEXT,
+          target_date TEXT,
+          category TEXT NOT NULL DEFAULT 'Personal',
+          milestones TEXT,
+          reflection_notes TEXT,
+          progress INTEGER NOT NULL DEFAULT 0,
+          status TEXT NOT NULL DEFAULT 'active',
+          is_favorite INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS backgrounds (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          file_path TEXT NOT NULL,
+          category TEXT NOT NULL DEFAULT 'Personal',
+          position_x INTEGER NOT NULL DEFAULT 50,
+          position_y INTEGER NOT NULL DEFAULT 50,
+          scale INTEGER NOT NULL DEFAULT 100,
+          dimming INTEGER NOT NULL DEFAULT 45,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
+        CREATE INDEX IF NOT EXISTS idx_tasks_my_day ON tasks(in_my_day_date);
+        CREATE INDEX IF NOT EXISTS idx_tasks_list ON tasks(list_id);
+        CREATE INDEX IF NOT EXISTS idx_tasks_favorite ON tasks(is_favorite);
+        CREATE INDEX IF NOT EXISTS idx_sched_notif_entity ON scheduled_notifications(entity_type, entity_id, status);
+        CREATE INDEX IF NOT EXISTS idx_sched_notif_status ON scheduled_notifications(status, scheduled_for);
+        CREATE INDEX IF NOT EXISTS idx_favorites_entity ON favorites(entity_type, entity_id);
+      `)
+
+      // Backfill favorites table from existing is_favorite flags
+      db.exec(`
+        INSERT OR IGNORE INTO favorites (entity_type, entity_id)
+        SELECT 'message', id FROM selah_moments_messages WHERE is_favorite = 1;
+
+        INSERT OR IGNORE INTO favorites (entity_type, entity_id)
+        SELECT 'reminder', id FROM selah_moments_reminders WHERE is_favorite = 1;
+
+        INSERT OR IGNORE INTO favorites (entity_type, entity_id)
+        SELECT 'task', id FROM tasks WHERE is_favorite = 1;
+      `)
+
+      // Seed default personal lists if empty
+      const listCount = (db.prepare('SELECT COUNT(*) as c FROM task_lists').get() as { c: number }).c
+      if (listCount === 0) {
+        const insertList = db.prepare('INSERT INTO task_lists (name, group_name, color, icon, sort_order) VALUES (?, ?, ?, ?, ?)')
+        insertList.run('Studies', 'Focus', '#a788fa', 'book', 1)
+        insertList.run('Faith', 'Spiritual', '#d4af63', 'heart', 2)
+        insertList.run('Personal', 'Life', '#9074d6', 'user', 3)
+        insertList.run('Projects', 'Focus', '#7c65b8', 'folder', 4)
+        insertList.run('Reading', 'Growth', '#b59ef7', 'bookmark', 5)
+      }
+
+      db.exec(`INSERT OR REPLACE INTO schema_version (version) VALUES (9);`)
+    } catch (err) {
+      console.error('Error running migration v9:', err)
+    }
+  }
+
   // Ensure default settings exist
   const defaultSettings: Record<string, string> = {
     pinned: 'false',
@@ -688,7 +915,17 @@ export function initDatabase(): Database.Database {
     verse_visible: 'true',
     faith_enabled: 'true',
     journal_enabled: 'true',
-    bible_translation: 'KJV'
+    bible_translation: 'KJV',
+    time_format: '12h',
+    bg_mode: 'none',
+    bg_preset_id: 'none',
+    bg_custom_id: '',
+    bg_dimming: '45',
+    bg_position_x: '50',
+    bg_position_y: '50',
+    bg_scale: '100',
+    bg_verse_enabled: 'false',
+    bg_verse_id: 'psalm-118-24'
   }
 
   const insertSetting = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)')
@@ -721,12 +958,21 @@ export function getAllSettings(): Record<string, string> {
 }
 
 // Tasks
-export function listTasks(filterDate?: string): TaskRecord[] {
+export function listTasks(filterDate?: string, options?: { includeArchived?: boolean; includeDeleted?: boolean }): TaskRecord[] {
   const d = getDatabase()
+  const statusClauses: string[] = []
+  if (!options?.includeDeleted) {
+    statusClauses.push("COALESCE(status, 'pending') != 'deleted'")
+  }
+  if (!options?.includeArchived) {
+    statusClauses.push("COALESCE(status, 'pending') != 'archived'")
+  }
+  const statusWhere = statusClauses.length > 0 ? statusClauses.join(' AND ') : '1=1'
+
   if (filterDate) {
     return d.prepare(`
       SELECT * FROM tasks 
-      WHERE due_date = ? OR (due_date IS NULL AND ? = 'all')
+      WHERE (${statusWhere}) AND (due_date = ? OR (due_date IS NULL AND ? = 'all'))
       ORDER BY completed ASC, 
         CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
         due_time ASC NULLS LAST,
@@ -735,6 +981,7 @@ export function listTasks(filterDate?: string): TaskRecord[] {
   }
   return d.prepare(`
     SELECT * FROM tasks 
+    WHERE ${statusWhere}
     ORDER BY completed ASC,
       CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
       due_date ASC NULLS LAST,
@@ -743,12 +990,25 @@ export function listTasks(filterDate?: string): TaskRecord[] {
   `).all() as TaskRecord[]
 }
 
+export function getTaskById(id: number): TaskRecord | null {
+  const row = getDatabase().prepare('SELECT * FROM tasks WHERE id = ?').get(id) as TaskRecord | undefined
+  return row ?? null
+}
+
 export function addTask(payload: {
   title: string
   description?: string
   dueDate?: string
   dueTime?: string
   priority?: 'low' | 'normal' | 'high'
+  status?: TaskStatus
+  isFavorite?: boolean
+  inMyDayDate?: string | null
+  listId?: number | null
+  reminderTime?: string | null
+  notes?: string | null
+  attachments?: string | null
+  recurrenceParentId?: number | null
   category?: string
   classId?: number
   estimatedMinutes?: number | null
@@ -763,23 +1023,44 @@ export function addTask(payload: {
     throw new Error('Task title cannot be empty')
   }
   const priority = ['low', 'normal', 'high'].includes(payload.priority || '') ? payload.priority! : 'normal'
+  const status: TaskStatus = payload.status && ['pending', 'in_progress', 'completed', 'archived', 'deleted'].includes(payload.status)
+    ? payload.status
+    : 'pending'
+  const completed = status === 'completed' ? 1 : 0
+  const completedAt = status === 'completed' ? new Date().toISOString() : null
   const estMins = typeof payload.estimatedMinutes === 'number' && !isNaN(payload.estimatedMinutes) ? payload.estimatedMinutes : null
   const schedDate = payload.scheduledDate || null
   const schedTime = payload.scheduledTime || null
   const schedDur = typeof payload.scheduledDurationMinutes === 'number' && !isNaN(payload.scheduledDurationMinutes) ? payload.scheduledDurationMinutes : null
-  const recRule = payload.recurrenceRule && ['daily', 'weekdays', 'weekly', 'monthly'].includes(payload.recurrenceRule) ? payload.recurrenceRule : null
+  const recRule = payload.recurrenceRule && isValidRecurrenceRule(payload.recurrenceRule) ? payload.recurrenceRule.trim().toLowerCase() : null
   const subtasksJson = typeof payload.subtasks === 'string' ? payload.subtasks : null
+  const isFav = payload.isFavorite ? 1 : 0
 
   const d = getDatabase()
   const info = d.prepare(`
-    INSERT INTO tasks (title, description, due_date, due_time, priority, category, class_id, estimated_minutes, scheduled_date, scheduled_time, scheduled_duration_minutes, recurrence_rule, subtasks)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO tasks (
+      title, description, due_date, due_time, priority, completed, status, completed_at,
+      is_favorite, in_my_day_date, list_id, reminder_time, notes, attachments, recurrence_parent_id,
+      category, class_id, estimated_minutes, scheduled_date, scheduled_time, scheduled_duration_minutes,
+      recurrence_rule, subtasks
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     title,
     payload.description?.trim() || null,
     payload.dueDate || null,
     payload.dueTime || null,
     priority,
+    completed,
+    status,
+    completedAt,
+    isFav,
+    payload.inMyDayDate || null,
+    payload.listId ?? null,
+    payload.reminderTime || null,
+    payload.notes?.trim() || null,
+    payload.attachments || null,
+    payload.recurrenceParentId ?? null,
     payload.category?.trim() || null,
     payload.classId || null,
     estMins,
@@ -789,7 +1070,11 @@ export function addTask(payload: {
     recRule,
     subtasksJson
   )
-  return d.prepare('SELECT * FROM tasks WHERE id = ?').get(info.lastInsertRowid) as TaskRecord
+  const taskId = Number(info.lastInsertRowid)
+  if (isFav) {
+    syncFavoriteRecord('task', taskId, true)
+  }
+  return d.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRecord
 }
 
 export function updateTask(id: number, payload: Partial<{
@@ -799,6 +1084,13 @@ export function updateTask(id: number, payload: Partial<{
   dueTime: string | null
   priority: 'low' | 'normal' | 'high'
   completed: boolean
+  status: TaskStatus
+  isFavorite: boolean
+  inMyDayDate: string | null
+  listId: number | null
+  reminderTime: string | null
+  notes: string | null
+  attachments: string | null
   category: string | null
   classId: number | null
   estimatedMinutes: number | null
@@ -815,12 +1107,41 @@ export function updateTask(id: number, payload: Partial<{
     throw new Error(`Task ${id} not found`)
   }
 
+  // If completion is changing via updateTask, ensure full lifecycle & recurrence rules run
+  const prevStatus: TaskStatus = (existing.status as TaskStatus) || (existing.completed ? 'completed' : 'pending')
+  let nextStatus: TaskStatus = prevStatus
+  if (payload.status !== undefined) {
+    nextStatus = payload.status
+  } else if (payload.completed !== undefined) {
+    nextStatus = payload.completed ? 'completed' : (prevStatus === 'completed' ? 'pending' : prevStatus)
+  }
+
+  const nextCompleted = nextStatus === 'completed' ? 1 : 0
+  const nowIso = new Date().toISOString()
+  const nextCompletedAt =
+    nextStatus === 'completed'
+      ? (existing.completed_at || nowIso)
+      : (payload.status !== undefined || payload.completed !== undefined ? null : existing.completed_at ?? null)
+  const nextArchivedAt =
+    nextStatus === 'archived'
+      ? (existing.archived_at || nowIso)
+      : (payload.status !== undefined ? null : existing.archived_at ?? null)
+  const nextDeletedAt =
+    nextStatus === 'deleted'
+      ? (existing.deleted_at || nowIso)
+      : (payload.status !== undefined ? null : existing.deleted_at ?? null)
+
   const nextTitle = payload.title !== undefined ? payload.title.trim().slice(0, 240) : existing.title
   const nextDesc = payload.description !== undefined ? payload.description : existing.description
   const nextDueDate = payload.dueDate !== undefined ? payload.dueDate : existing.due_date
   const nextDueTime = payload.dueTime !== undefined ? payload.dueTime : existing.due_time
   const nextPriority = payload.priority !== undefined ? payload.priority : existing.priority
-  const nextCompleted = payload.completed !== undefined ? (payload.completed ? 1 : 0) : existing.completed
+  const nextIsFav = payload.isFavorite !== undefined ? (payload.isFavorite ? 1 : 0) : (existing.is_favorite ?? 0)
+  const nextInMyDay = payload.inMyDayDate !== undefined ? payload.inMyDayDate : (existing.in_my_day_date ?? null)
+  const nextListId = payload.listId !== undefined ? payload.listId : (existing.list_id ?? null)
+  const nextReminderTime = payload.reminderTime !== undefined ? payload.reminderTime : (existing.reminder_time ?? null)
+  const nextNotes = payload.notes !== undefined ? payload.notes : (existing.notes ?? null)
+  const nextAttachments = payload.attachments !== undefined ? payload.attachments : (existing.attachments ?? null)
   const nextCategory = payload.category !== undefined ? payload.category : existing.category
   const nextClassId = payload.classId !== undefined ? payload.classId : existing.class_id
   const nextEstMins = payload.estimatedMinutes !== undefined ? payload.estimatedMinutes : (existing.estimated_minutes ?? null)
@@ -828,100 +1149,154 @@ export function updateTask(id: number, payload: Partial<{
   const nextSchedTime = payload.scheduledTime !== undefined ? payload.scheduledTime : (existing.scheduled_time ?? null)
   const nextSchedDur = payload.scheduledDurationMinutes !== undefined ? payload.scheduledDurationMinutes : (existing.scheduled_duration_minutes ?? null)
   const nextTotalSpent = payload.totalTimeSpentSeconds !== undefined ? payload.totalTimeSpentSeconds : (existing.total_time_spent_seconds ?? 0)
-  const nextRecRule = payload.recurrenceRule !== undefined ? payload.recurrenceRule : (existing.recurrence_rule ?? null)
+  const nextRecRule = payload.recurrenceRule !== undefined
+    ? (payload.recurrenceRule && isValidRecurrenceRule(payload.recurrenceRule) ? payload.recurrenceRule.trim().toLowerCase() : null)
+    : (existing.recurrence_rule ?? null)
   const nextSubtasks = payload.subtasks !== undefined ? payload.subtasks : (existing.subtasks ?? null)
+
+  const timingChanged =
+    nextDueDate !== existing.due_date ||
+    nextDueTime !== existing.due_time ||
+    nextSchedDate !== existing.scheduled_date ||
+    nextSchedTime !== existing.scheduled_time ||
+    nextReminderTime !== existing.reminder_time
 
   d.prepare(`
     UPDATE tasks 
-    SET title = ?, description = ?, due_date = ?, due_time = ?, priority = ?, completed = ?, category = ?, class_id = ?, estimated_minutes = ?,
-        scheduled_date = ?, scheduled_time = ?, scheduled_duration_minutes = ?, total_time_spent_seconds = ?, recurrence_rule = ?, subtasks = ?
+    SET title = ?, description = ?, due_date = ?, due_time = ?, priority = ?, completed = ?, status = ?,
+        completed_at = ?, archived_at = ?, deleted_at = ?, is_favorite = ?, in_my_day_date = ?,
+        list_id = ?, reminder_time = ?, notes = ?, attachments = ?, category = ?, class_id = ?,
+        estimated_minutes = ?, scheduled_date = ?, scheduled_time = ?, scheduled_duration_minutes = ?,
+        total_time_spent_seconds = ?, recurrence_rule = ?, subtasks = ?
     WHERE id = ?
-  `).run(nextTitle, nextDesc, nextDueDate, nextDueTime, nextPriority, nextCompleted, nextCategory, nextClassId, nextEstMins, nextSchedDate, nextSchedTime, nextSchedDur, nextTotalSpent, nextRecRule, nextSubtasks, id)
+  `).run(
+    nextTitle, nextDesc, nextDueDate, nextDueTime, nextPriority, nextCompleted, nextStatus,
+    nextCompletedAt, nextArchivedAt, nextDeletedAt, nextIsFav, nextInMyDay,
+    nextListId, nextReminderTime, nextNotes, nextAttachments, nextCategory, nextClassId,
+    nextEstMins, nextSchedDate, nextSchedTime, nextSchedDur,
+    nextTotalSpent, nextRecRule, nextSubtasks, id
+  )
+
+  if (payload.isFavorite !== undefined) {
+    syncFavoriteRecord('task', id, Boolean(payload.isFavorite))
+  }
+
+  // Cancel pending notifications whenever task is completed, archived, deleted, or rescheduled
+  if (nextStatus === 'completed' || nextStatus === 'archived' || nextStatus === 'deleted' || timingChanged) {
+    cancelNotificationsForEntity('task', id)
+  }
+
+  // Spawn next recurring occurrence if transitioning into completed from an active state
+  if (nextStatus === 'completed' && prevStatus !== 'completed' && nextRecRule) {
+    spawnNextRecurringTask(d.prepare('SELECT * FROM tasks WHERE id = ?').get(id) as TaskRecord)
+  }
 
   return d.prepare('SELECT * FROM tasks WHERE id = ?').get(id) as TaskRecord
 }
 
-function computeNextRecurrenceDate(currentDueDate: string | null, rule: string): string {
-  const base = currentDueDate && /^\d{4}-\d{2}-\d{2}$/.test(currentDueDate)
-    ? new Date(`${currentDueDate}T00:00:00`)
-    : new Date()
-  const now = new Date()
-  const start = base > now ? base : new Date(now.getFullYear(), now.getMonth(), now.getDate())
-
-  const next = new Date(start)
-  if (rule === 'daily') {
-    next.setDate(next.getDate() + 1)
-  } else if (rule === 'weekdays') {
-    next.setDate(next.getDate() + 1)
-    while (next.getDay() === 0 || next.getDay() === 6) {
-      next.setDate(next.getDate() + 1)
-    }
-  } else if (rule === 'weekly') {
-    next.setDate(next.getDate() + 7)
-  } else if (rule === 'monthly') {
-    next.setMonth(next.getMonth() + 1)
+function spawnNextRecurringTask(completedTask: TaskRecord): TaskRecord | null {
+  if (!completedTask.recurrence_rule || !isValidRecurrenceRule(completedTask.recurrence_rule)) {
+    return null
   }
-  const y = next.getFullYear()
-  const m = String(next.getMonth() + 1).padStart(2, '0')
-  const d = String(next.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
+  const d = getDatabase()
+  const nextDate = computeNextRecurrenceDate(completedTask.due_date, completedTask.recurrence_rule)
+  const resetSubtasks = resetSubtasksForRecurrence(completedTask.subtasks)
+
+  // Check if an identical active occurrence for nextDate already exists to prevent duplicates
+  const dup = d.prepare(`
+    SELECT id FROM tasks
+    WHERE title = ? AND due_date = ? AND COALESCE(status, 'pending') IN ('pending', 'in_progress') AND recurrence_rule = ?
+  `).get(completedTask.title, nextDate, completedTask.recurrence_rule)
+
+  if (dup) return null
+
+  return addTask({
+    title: completedTask.title,
+    description: completedTask.description || undefined,
+    dueDate: nextDate,
+    dueTime: completedTask.due_time || undefined,
+    priority: completedTask.priority,
+    isFavorite: Boolean(completedTask.is_favorite),
+    listId: completedTask.list_id ?? null,
+    reminderTime: completedTask.reminder_time || null,
+    notes: completedTask.notes || null,
+    recurrenceParentId: completedTask.id,
+    category: completedTask.category || undefined,
+    classId: completedTask.class_id || undefined,
+    estimatedMinutes: completedTask.estimated_minutes,
+    recurrenceRule: completedTask.recurrence_rule,
+    subtasks: resetSubtasks
+  })
+}
+
+export function setTaskStatus(id: number, status: TaskStatus): TaskRecord {
+  return updateTask(id, { status })
 }
 
 export function toggleTask(id: number, completed: boolean): boolean {
   const d = getDatabase()
   const existing = d.prepare('SELECT * FROM tasks WHERE id = ?').get(id) as TaskRecord | undefined
-  d.prepare('UPDATE tasks SET completed = ? WHERE id = ?').run(completed ? 1 : 0, id)
+  if (!existing) return false
 
-  // Spawn next occurrence if completing a recurring task that wasn't already completed
-  if (completed && existing && !existing.completed && existing.recurrence_rule) {
-    const nextDate = computeNextRecurrenceDate(existing.due_date, existing.recurrence_rule)
-    let resetSubtasks: string | null = existing.subtasks ?? null
-    if (resetSubtasks) {
-      try {
-        const parsed = JSON.parse(resetSubtasks)
-        if (Array.isArray(parsed)) {
-          resetSubtasks = JSON.stringify(parsed.map(s => ({ ...s, completed: false })))
-        }
-      } catch {
-        // leave as is
-      }
-    }
-    // Check if an identical active occurrence for nextDate already exists to prevent duplicates
-    const dup = d.prepare(
-      'SELECT id FROM tasks WHERE title = ? AND due_date = ? AND completed = 0 AND recurrence_rule = ?'
-    ).get(existing.title, nextDate, existing.recurrence_rule)
+  const nextStatus: TaskStatus = completed ? 'completed' : 'pending'
+  const nowIso = new Date().toISOString()
 
-    if (!dup) {
-      addTask({
-        title: existing.title,
-        description: existing.description || undefined,
-        dueDate: nextDate,
-        dueTime: existing.due_time || undefined,
-        priority: existing.priority,
-        category: existing.category || undefined,
-        classId: existing.class_id || undefined,
-        estimatedMinutes: existing.estimated_minutes,
-        recurrenceRule: existing.recurrence_rule,
-        subtasks: resetSubtasks
-      })
+  d.prepare(`
+    UPDATE tasks
+    SET completed = ?, status = ?, completed_at = ?
+    WHERE id = ?
+  `).run(completed ? 1 : 0, nextStatus, completed ? nowIso : null, id)
+
+  if (completed) {
+    // Immediately invalidate any pending reminders/notifications for this task
+    cancelNotificationsForEntity('task', id)
+    if (!existing.completed && existing.recurrence_rule) {
+      spawnNextRecurringTask(existing)
     }
   }
 
   return true
 }
 
+export function archiveTask(id: number): TaskRecord {
+  return setTaskStatus(id, 'archived')
+}
+
+export function restoreTask(id: number): TaskRecord {
+  return setTaskStatus(id, 'pending')
+}
+
 export function rescheduleOverdueTasksToToday(todayKey: string): number {
   const d = getDatabase()
+  const affected = d.prepare(`
+    SELECT id FROM tasks
+    WHERE COALESCE(status, 'pending') IN ('pending', 'in_progress') AND completed = 0 AND due_date IS NOT NULL AND due_date < ?
+  `).all(todayKey) as Array<{ id: number }>
+
   const info = d.prepare(`
     UPDATE tasks
     SET due_date = ?
-    WHERE completed = 0 AND due_date IS NOT NULL AND due_date < ?
+    WHERE COALESCE(status, 'pending') IN ('pending', 'in_progress') AND completed = 0 AND due_date IS NOT NULL AND due_date < ?
   `).run(todayKey, todayKey)
+
+  for (const row of affected) {
+    cancelNotificationsForEntity('task', row.id)
+  }
   return info.changes
 }
 
-export function deleteTask(id: number): boolean {
-  getDatabase().prepare('DELETE FROM tasks WHERE id = ?').run(id)
+export function deleteTask(id: number, permanent: boolean = true): boolean {
+  const d = getDatabase()
+  cancelNotificationsForEntity('task', id)
+  syncFavoriteRecord('task', id, false)
+  if (permanent) {
+    d.prepare('DELETE FROM tasks WHERE id = ?').run(id)
+  } else {
+    d.prepare("UPDATE tasks SET status = 'deleted', deleted_at = ?, completed = 0 WHERE id = ?").run(
+      new Date().toISOString(),
+      id
+    )
+  }
   return true
 }
 
@@ -930,7 +1305,7 @@ export function rolloverTasks(fromDueDate: string, toDueDate: string): number {
   const result = d.prepare(`
     UPDATE tasks 
     SET due_date = ? 
-    WHERE completed = 0 AND due_date = ?
+    WHERE COALESCE(status, 'pending') IN ('pending', 'in_progress') AND completed = 0 AND due_date = ?
   `).run(toDueDate, fromDueDate)
   return result.changes
 }
@@ -1087,7 +1462,9 @@ export function markTaskDoneWithTimer(taskId: number): {
 
 export function undoMarkTaskDone(taskId: number): TaskRecord {
   const d = getDatabase()
-  d.prepare('UPDATE tasks SET completed = 0 WHERE id = ?').run(taskId)
+  d.prepare("UPDATE tasks SET completed = 0, status = 'pending', completed_at = NULL WHERE id = ?").run(taskId)
+  // Remove any untouched child occurrence spawned when this task was just completed
+  d.prepare("DELETE FROM tasks WHERE recurrence_parent_id = ? AND COALESCE(status, 'pending') = 'pending' AND completed = 0").run(taskId)
   return d.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) as TaskRecord
 }
 
@@ -1866,6 +2243,7 @@ export function updateScheduleEvent(
 export function deleteScheduleEvent(id: number): boolean {
   const d = getDatabase()
   const ev = getScheduleEvent(id)
+  cancelNotificationsForEntity('schedule_event', id)
   d.prepare('DELETE FROM schedule_events WHERE id = ?').run(id)
   if (ev?.source_doc_id) {
     updateSourceDocumentEventCount(ev.source_doc_id)
@@ -1879,6 +2257,9 @@ export function toggleScheduleEventCompleted(id: number): boolean {
   if (!ev) return false
   const next = ev.is_completed ? 0 : 1
   d.prepare('UPDATE schedule_events SET is_completed = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(next, id)
+  if (next === 1) {
+    cancelNotificationsForEntity('schedule_event', id)
+  }
   return true
 }
 
@@ -2250,7 +2631,9 @@ export function toggleMomentsMessageFavorite(id: number): boolean {
     WHERE id = ?
   `).run(id)
   const row = d.prepare('SELECT is_favorite FROM selah_moments_messages WHERE id = ?').get(id) as { is_favorite: number } | undefined
-  return Boolean(row?.is_favorite)
+  const next = Boolean(row?.is_favorite)
+  syncFavoriteRecord('message', id, next)
+  return next
 }
 
 export function getRandomMomentsMessage(category?: string): SelahMessageRecord | null {
@@ -2331,7 +2714,9 @@ export function saveMomentsReflection(payload: {
   promptId?: number | null
   promptQuestion: string
   category: string
+  title?: string | null
   responseText: string
+  isFavorite?: boolean
 }): SelahReflectionRecord {
   const d = getDatabase()
   const now = new Date().toISOString()
@@ -2339,39 +2724,66 @@ export function saveMomentsReflection(payload: {
   if (payload.id) {
     d.prepare(`
       UPDATE selah_moments_reflections
-      SET prompt_question = ?, category = ?, response_text = ?, updated_at = ?
+      SET prompt_question = ?, category = ?, title = COALESCE(?, title), response_text = ?,
+          is_favorite = COALESCE(?, is_favorite), updated_at = ?
       WHERE id = ?
     `).run(
       payload.promptQuestion,
       payload.category,
+      payload.title !== undefined ? (payload.title?.trim() || null) : null,
       payload.responseText,
+      payload.isFavorite !== undefined ? (payload.isFavorite ? 1 : 0) : null,
       now,
       payload.id
     )
+    if (payload.isFavorite !== undefined) {
+      syncFavoriteRecord('reflection', payload.id, Boolean(payload.isFavorite))
+    }
     return d.prepare('SELECT * FROM selah_moments_reflections WHERE id = ?').get(payload.id) as SelahReflectionRecord
   }
 
   const result = d.prepare(`
-    INSERT INTO selah_moments_reflections (week_key, date_key, prompt_id, prompt_question, category, response_text, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO selah_moments_reflections (week_key, date_key, prompt_id, prompt_question, category, title, response_text, is_favorite, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     payload.weekKey,
     payload.dateKey,
     payload.promptId ?? null,
     payload.promptQuestion,
     payload.category,
+    payload.title?.trim() || null,
     payload.responseText,
+    payload.isFavorite ? 1 : 0,
     now,
     now
   )
 
-  return d.prepare('SELECT * FROM selah_moments_reflections WHERE id = ?').get(result.lastInsertRowid) as SelahReflectionRecord
+  const newId = Number(result.lastInsertRowid)
+  if (payload.isFavorite) {
+    syncFavoriteRecord('reflection', newId, true)
+  }
+  return d.prepare('SELECT * FROM selah_moments_reflections WHERE id = ?').get(newId) as SelahReflectionRecord
 }
 
 export function deleteMomentsReflection(id: number): boolean {
   const d = getDatabase()
+  syncFavoriteRecord('reflection', id, false)
   const res = d.prepare('DELETE FROM selah_moments_reflections WHERE id = ?').run(id)
   return res.changes > 0
+}
+
+export function toggleMomentsReflectionFavorite(id: number): boolean {
+  const d = getDatabase()
+  const now = new Date().toISOString()
+  d.prepare(`
+    UPDATE selah_moments_reflections
+    SET is_favorite = CASE WHEN is_favorite = 1 THEN 0 ELSE 1 END, updated_at = ?
+    WHERE id = ?
+  `).run(now, id)
+  const row = d.prepare('SELECT is_favorite FROM selah_moments_reflections WHERE id = ?').get(id) as { is_favorite: number } | undefined
+  const next = Boolean(row?.is_favorite)
+  syncFavoriteRecord('reflection', id, next)
+  return next
 }
 
 export function listMomentsReminders(category?: string, search?: string): SelahReminderRecord[] {
@@ -2400,10 +2812,12 @@ export function saveMomentsReminder(payload: {
   category?: string
   isPinned?: boolean
   isFavorite?: boolean
+  unlockDate?: string | null
 }): SelahReminderRecord {
   const d = getDatabase()
   const now = new Date().toISOString()
   const cat = payload.category && payload.category.trim() ? payload.category.trim() : 'General'
+  const unlockDate = payload.unlockDate && /^\d{4}-\d{2}-\d{2}$/.test(payload.unlockDate) ? payload.unlockDate : null
 
   if (payload.id) {
     d.prepare(`
@@ -2411,6 +2825,7 @@ export function saveMomentsReminder(payload: {
       SET title = ?, content = ?, category = ?,
           is_pinned = COALESCE(?, is_pinned),
           is_favorite = COALESCE(?, is_favorite),
+          unlock_date = ?,
           updated_at = ?
       WHERE id = ?
     `).run(
@@ -2419,30 +2834,41 @@ export function saveMomentsReminder(payload: {
       cat,
       payload.isPinned !== undefined ? (payload.isPinned ? 1 : 0) : null,
       payload.isFavorite !== undefined ? (payload.isFavorite ? 1 : 0) : null,
+      unlockDate,
       now,
       payload.id
     )
+    if (payload.isFavorite !== undefined) {
+      syncFavoriteRecord('reminder', payload.id, Boolean(payload.isFavorite))
+    }
     return d.prepare('SELECT * FROM selah_moments_reminders WHERE id = ?').get(payload.id) as SelahReminderRecord
   }
 
   const result = d.prepare(`
-    INSERT INTO selah_moments_reminders (title, content, category, is_pinned, is_favorite, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO selah_moments_reminders (title, content, category, is_pinned, is_favorite, unlock_date, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     payload.title.trim(),
     payload.content.trim(),
     cat,
     payload.isPinned ? 1 : 0,
     payload.isFavorite ? 1 : 0,
+    unlockDate,
     now,
     now
   )
 
-  return d.prepare('SELECT * FROM selah_moments_reminders WHERE id = ?').get(result.lastInsertRowid) as SelahReminderRecord
+  const newId = Number(result.lastInsertRowid)
+  if (payload.isFavorite) {
+    syncFavoriteRecord('reminder', newId, true)
+  }
+  return d.prepare('SELECT * FROM selah_moments_reminders WHERE id = ?').get(newId) as SelahReminderRecord
 }
 
 export function deleteMomentsReminder(id: number): boolean {
   const d = getDatabase()
+  syncFavoriteRecord('reminder', id, false)
+  cancelNotificationsForEntity('future_message', id)
   const res = d.prepare('DELETE FROM selah_moments_reminders WHERE id = ?').run(id)
   return res.changes > 0
 }
@@ -2468,5 +2894,523 @@ export function toggleMomentsReminderFavorite(id: number): boolean {
     WHERE id = ?
   `).run(now, id)
   const row = d.prepare('SELECT is_favorite FROM selah_moments_reminders WHERE id = ?').get(id) as { is_favorite: number } | undefined
-  return Boolean(row?.is_favorite)
+  const next = Boolean(row?.is_favorite)
+  syncFavoriteRecord('reminder', id, next)
+  return next
+}
+
+// ----------------- Persistent Notification Scheduling (Selah 2.0) -----------------
+
+export function upsertScheduledNotification(payload: {
+  notificationKey: string
+  entityType: ScheduledNotificationRecord['entity_type']
+  entityId: number
+  occurrenceKey: string
+  title: string
+  body: string
+  scheduledFor: string
+}): ScheduledNotificationRecord {
+  const d = getDatabase()
+  const existing = d.prepare('SELECT * FROM scheduled_notifications WHERE notification_key = ?').get(payload.notificationKey) as ScheduledNotificationRecord | undefined
+  if (existing) {
+    // Never downgrade an already delivered or cancelled notification back to pending
+    return existing
+  }
+  const now = new Date().toISOString()
+  d.prepare(`
+    INSERT INTO scheduled_notifications (
+      notification_key, entity_type, entity_id, occurrence_key, title, body, scheduled_for, status, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+  `).run(
+    payload.notificationKey,
+    payload.entityType,
+    payload.entityId,
+    payload.occurrenceKey,
+    payload.title,
+    payload.body,
+    payload.scheduledFor,
+    now,
+    now
+  )
+  return d.prepare('SELECT * FROM scheduled_notifications WHERE notification_key = ?').get(payload.notificationKey) as ScheduledNotificationRecord
+}
+
+export function hasHandledNotification(notificationKey: string): boolean {
+  const row = getDatabase()
+    .prepare("SELECT status FROM scheduled_notifications WHERE notification_key = ? AND status IN ('delivered', 'cancelled', 'missed')")
+    .get(notificationKey) as { status: string } | undefined
+  return Boolean(row)
+}
+
+export function markScheduledNotificationDelivered(notificationKey: string): void {
+  const now = new Date().toISOString()
+  getDatabase().prepare(`
+    UPDATE scheduled_notifications
+    SET status = 'delivered', delivered_at = ?, updated_at = ?
+    WHERE notification_key = ?
+  `).run(now, now, notificationKey)
+}
+
+export function markScheduledNotificationMissed(notificationKey: string): void {
+  const now = new Date().toISOString()
+  getDatabase().prepare(`
+    UPDATE scheduled_notifications
+    SET status = 'missed', updated_at = ?
+    WHERE notification_key = ?
+  `).run(now, notificationKey)
+}
+
+export function cancelNotificationsForEntity(
+  entityType: ScheduledNotificationRecord['entity_type'],
+  entityId: number
+): number {
+  const now = new Date().toISOString()
+  const res = getDatabase().prepare(`
+    UPDATE scheduled_notifications
+    SET status = 'cancelled', cancelled_at = ?, updated_at = ?
+    WHERE entity_type = ? AND entity_id = ? AND status = 'pending'
+  `).run(now, now, entityType, entityId)
+  return res.changes
+}
+
+export function listScheduledNotifications(status?: ScheduledNotificationRecord['status']): ScheduledNotificationRecord[] {
+  const d = getDatabase()
+  if (status) {
+    return d.prepare('SELECT * FROM scheduled_notifications WHERE status = ? ORDER BY scheduled_for ASC').all(status) as ScheduledNotificationRecord[]
+  }
+  return d.prepare('SELECT * FROM scheduled_notifications ORDER BY scheduled_for DESC LIMIT 200').all() as ScheduledNotificationRecord[]
+}
+
+// ----------------- Unified Favorites (Selah 2.0) -----------------
+
+export function syncFavoriteRecord(entityType: FavoriteEntityType, entityId: number, isFavorite: boolean): void {
+  const d = getDatabase()
+  if (isFavorite) {
+    d.prepare('INSERT OR IGNORE INTO favorites (entity_type, entity_id) VALUES (?, ?)').run(entityType, entityId)
+  } else {
+    d.prepare('DELETE FROM favorites WHERE entity_type = ? AND entity_id = ?').run(entityType, entityId)
+  }
+}
+
+export function toggleFavoriteEntity(entityType: FavoriteEntityType, entityId: number): boolean {
+  const d = getDatabase()
+  const existing = d.prepare('SELECT id FROM favorites WHERE entity_type = ? AND entity_id = ?').get(entityType, entityId)
+  const nextFav = !existing
+  const flag = nextFav ? 1 : 0
+  const now = new Date().toISOString()
+
+  const tx = d.transaction(() => {
+    syncFavoriteRecord(entityType, entityId, nextFav)
+    if (entityType === 'task') {
+      d.prepare('UPDATE tasks SET is_favorite = ? WHERE id = ?').run(flag, entityId)
+    } else if (entityType === 'message') {
+      d.prepare('UPDATE selah_moments_messages SET is_favorite = ? WHERE id = ?').run(flag, entityId)
+    } else if (entityType === 'reminder') {
+      d.prepare('UPDATE selah_moments_reminders SET is_favorite = ?, updated_at = ? WHERE id = ?').run(flag, now, entityId)
+    } else if (entityType === 'reflection') {
+      d.prepare('UPDATE selah_moments_reflections SET is_favorite = ?, updated_at = ? WHERE id = ?').run(flag, now, entityId)
+    } else if (entityType === 'goal') {
+      d.prepare('UPDATE goals SET is_favorite = ?, updated_at = ? WHERE id = ?').run(flag, now, entityId)
+    }
+  })
+  tx()
+  return nextFav
+}
+
+export function listAllFavorites(filters?: { entityType?: FavoriteEntityType | 'all'; search?: string; category?: string }): UnifiedFavoriteItem[] {
+  const d = getDatabase()
+  const favRows = d.prepare('SELECT * FROM favorites ORDER BY created_at DESC').all() as FavoriteRecord[]
+  const results: UnifiedFavoriteItem[] = []
+
+  for (const f of favRows) {
+    if (filters?.entityType && filters.entityType !== 'all' && f.entity_type !== filters.entityType) {
+      continue
+    }
+
+    let item: UnifiedFavoriteItem | null = null
+    if (f.entity_type === 'task') {
+      const t = d.prepare("SELECT * FROM tasks WHERE id = ? AND COALESCE(status, 'pending') != 'deleted'").get(f.entity_id) as TaskRecord | undefined
+      if (t) {
+        item = {
+          favorite_id: f.id,
+          entity_type: 'task',
+          entity_id: t.id,
+          title: t.title,
+          subtitle: t.description || (t.due_date ? `Due ${t.due_date}` : null),
+          category: t.category || 'Task',
+          created_at: f.created_at,
+          meta: { completed: t.completed, status: t.status, priority: t.priority, due_date: t.due_date }
+        }
+      }
+    } else if (f.entity_type === 'message') {
+      const m = d.prepare('SELECT * FROM selah_moments_messages WHERE id = ?').get(f.entity_id) as SelahMessageRecord | undefined
+      if (m) {
+        item = {
+          favorite_id: f.id,
+          entity_type: 'message',
+          entity_id: m.id,
+          title: m.message,
+          subtitle: m.scripture_ref || (m.source_type === 'scripture' ? 'Scripture' : 'Affirmation'),
+          category: m.category,
+          created_at: f.created_at,
+          meta: { source_type: m.source_type, scripture_ref: m.scripture_ref }
+        }
+      }
+    } else if (f.entity_type === 'reminder') {
+      const r = d.prepare('SELECT * FROM selah_moments_reminders WHERE id = ?').get(f.entity_id) as SelahReminderRecord | undefined
+      if (r) {
+        item = {
+          favorite_id: f.id,
+          entity_type: 'reminder',
+          entity_id: r.id,
+          title: r.title,
+          subtitle: r.content,
+          category: r.category,
+          created_at: f.created_at,
+          meta: { is_pinned: r.is_pinned, unlock_date: r.unlock_date }
+        }
+      }
+    } else if (f.entity_type === 'reflection') {
+      const ref = d.prepare('SELECT * FROM selah_moments_reflections WHERE id = ?').get(f.entity_id) as SelahReflectionRecord | undefined
+      if (ref) {
+        item = {
+          favorite_id: f.id,
+          entity_type: 'reflection',
+          entity_id: ref.id,
+          title: ref.title || ref.prompt_question,
+          subtitle: ref.response_text,
+          category: ref.category,
+          created_at: f.created_at,
+          meta: { date_key: ref.date_key }
+        }
+      }
+    } else if (f.entity_type === 'goal') {
+      const g = d.prepare('SELECT * FROM goals WHERE id = ?').get(f.entity_id) as GoalRecord | undefined
+      if (g) {
+        item = {
+          favorite_id: f.id,
+          entity_type: 'goal',
+          entity_id: g.id,
+          title: g.title,
+          subtitle: g.description,
+          category: g.category,
+          created_at: f.created_at,
+          meta: { progress: g.progress, target_date: g.target_date, status: g.status }
+        }
+      }
+    }
+
+    if (!item) continue
+    if (filters?.category && filters.category !== 'All' && item.category !== filters.category) continue
+    if (filters?.search && filters.search.trim()) {
+      const q = filters.search.trim().toLowerCase()
+      const hay = `${item.title} ${item.subtitle || ''} ${item.category || ''}`.toLowerCase()
+      if (!hay.includes(q)) continue
+    }
+    results.push(item)
+  }
+
+  return results
+}
+
+export function bulkRemoveFavorites(items: Array<{ entityType: FavoriteEntityType; entityId: number }>): number {
+  const d = getDatabase()
+  let removed = 0
+  const tx = d.transaction(() => {
+    for (const item of items) {
+      const res = d.prepare('DELETE FROM favorites WHERE entity_type = ? AND entity_id = ?').run(item.entityType, item.entityId)
+      if (res.changes > 0) removed++
+      if (item.entityType === 'task') {
+        d.prepare('UPDATE tasks SET is_favorite = 0 WHERE id = ?').run(item.entityId)
+      } else if (item.entityType === 'message') {
+        d.prepare('UPDATE selah_moments_messages SET is_favorite = 0 WHERE id = ?').run(item.entityId)
+      } else if (item.entityType === 'reminder') {
+        d.prepare('UPDATE selah_moments_reminders SET is_favorite = 0 WHERE id = ?').run(item.entityId)
+      } else if (item.entityType === 'reflection') {
+        d.prepare('UPDATE selah_moments_reflections SET is_favorite = 0 WHERE id = ?').run(item.entityId)
+      } else if (item.entityType === 'goal') {
+        d.prepare('UPDATE goals SET is_favorite = 0 WHERE id = ?').run(item.entityId)
+      }
+    }
+  })
+  tx()
+  return removed
+}
+
+// ----------------- Transactional Bulk Operations (Selah 2.0) -----------------
+
+export function bulkCompleteTasks(ids: number[], completed: boolean = true): number {
+  if (!Array.isArray(ids) || ids.length === 0) return 0
+  const d = getDatabase()
+  let count = 0
+  const tx = d.transaction(() => {
+    for (const id of ids) {
+      if (toggleTask(id, completed)) count++
+    }
+  })
+  tx()
+  return count
+}
+
+export function bulkArchiveTasks(ids: number[]): number {
+  if (!Array.isArray(ids) || ids.length === 0) return 0
+  const d = getDatabase()
+  const now = new Date().toISOString()
+  let count = 0
+  const tx = d.transaction(() => {
+    const stmt = d.prepare("UPDATE tasks SET status = 'archived', archived_at = ? WHERE id = ?")
+    for (const id of ids) {
+      const res = stmt.run(now, id)
+      if (res.changes > 0) {
+        count++
+        cancelNotificationsForEntity('task', id)
+      }
+    }
+  })
+  tx()
+  return count
+}
+
+export function bulkDeleteTasks(ids: number[], permanent: boolean = false): number {
+  if (!Array.isArray(ids) || ids.length === 0) return 0
+  const d = getDatabase()
+  let count = 0
+  const tx = d.transaction(() => {
+    for (const id of ids) {
+      if (deleteTask(id, permanent)) count++
+    }
+  })
+  tx()
+  return count
+}
+
+export function bulkRestoreTasks(ids: number[]): number {
+  if (!Array.isArray(ids) || ids.length === 0) return 0
+  const d = getDatabase()
+  let count = 0
+  const tx = d.transaction(() => {
+    const stmt = d.prepare("UPDATE tasks SET status = 'pending', archived_at = NULL, deleted_at = NULL, completed = 0 WHERE id = ?")
+    for (const id of ids) {
+      const res = stmt.run(id)
+      if (res.changes > 0) count++
+    }
+  })
+  tx()
+  return count
+}
+
+export function bulkMoveTasksCategory(ids: number[], category: string | null, listId?: number | null): number {
+  if (!Array.isArray(ids) || ids.length === 0) return 0
+  const d = getDatabase()
+  let count = 0
+  const tx = d.transaction(() => {
+    for (const id of ids) {
+      if (listId !== undefined) {
+        const res = d.prepare('UPDATE tasks SET category = ?, list_id = ? WHERE id = ?').run(category, listId, id)
+        if (res.changes > 0) count++
+      } else {
+        const res = d.prepare('UPDATE tasks SET category = ? WHERE id = ?').run(category, id)
+        if (res.changes > 0) count++
+      }
+    }
+  })
+  tx()
+  return count
+}
+
+export function bulkFavoriteTasks(ids: number[], isFavorite: boolean): number {
+  if (!Array.isArray(ids) || ids.length === 0) return 0
+  const d = getDatabase()
+  const flag = isFavorite ? 1 : 0
+  let count = 0
+  const tx = d.transaction(() => {
+    for (const id of ids) {
+      const res = d.prepare('UPDATE tasks SET is_favorite = ? WHERE id = ?').run(flag, id)
+      if (res.changes > 0) {
+        syncFavoriteRecord('task', id, isFavorite)
+        count++
+      }
+    }
+  })
+  tx()
+  return count
+}
+
+export function bulkDeleteScheduleEvents(ids: number[]): number {
+  if (!Array.isArray(ids) || ids.length === 0) return 0
+  const d = getDatabase()
+  let count = 0
+  const tx = d.transaction(() => {
+    for (const id of ids) {
+      if (deleteScheduleEvent(id)) count++
+    }
+  })
+  tx()
+  return count
+}
+
+export function bulkDeleteMomentsReminders(ids: number[]): number {
+  if (!Array.isArray(ids) || ids.length === 0) return 0
+  const d = getDatabase()
+  let count = 0
+  const tx = d.transaction(() => {
+    for (const id of ids) {
+      if (deleteMomentsReminder(id)) count++
+    }
+  })
+  tx()
+  return count
+}
+
+// ----------------- Task Lists & Groups (Selah 2.0) -----------------
+
+export function listTaskLists(): TaskListRecord[] {
+  return getDatabase()
+    .prepare('SELECT * FROM task_lists ORDER BY sort_order ASC, id ASC')
+    .all() as TaskListRecord[]
+}
+
+export function createTaskList(payload: { name: string; groupName?: string | null; color?: string | null; icon?: string | null }): TaskListRecord {
+  const name = (payload.name || '').trim().slice(0, 80)
+  if (!name) throw new Error('List name is required')
+  const d = getDatabase()
+  const maxOrder = (d.prepare('SELECT COALESCE(MAX(sort_order), 0) as m FROM task_lists').get() as { m: number }).m
+  const info = d.prepare('INSERT INTO task_lists (name, group_name, color, icon, sort_order) VALUES (?, ?, ?, ?, ?)').run(
+    name,
+    payload.groupName?.trim() || null,
+    payload.color || '#a788fa',
+    payload.icon || 'list',
+    maxOrder + 1
+  )
+  return d.prepare('SELECT * FROM task_lists WHERE id = ?').get(info.lastInsertRowid) as TaskListRecord
+}
+
+export function deleteTaskList(id: number): boolean {
+  const d = getDatabase()
+  const tx = d.transaction(() => {
+    d.prepare('UPDATE tasks SET list_id = NULL WHERE list_id = ?').run(id)
+    d.prepare('DELETE FROM task_lists WHERE id = ?').run(id)
+  })
+  tx()
+  return true
+}
+
+// ----------------- Goals & Intentions (Selah 2.0) -----------------
+
+export function listGoals(status?: 'active' | 'completed' | 'archived'): GoalRecord[] {
+  const d = getDatabase()
+  if (status) {
+    return d.prepare('SELECT * FROM goals WHERE status = ? ORDER BY is_favorite DESC, target_date ASC NULLS LAST, id DESC').all(status) as GoalRecord[]
+  }
+  return d.prepare('SELECT * FROM goals ORDER BY is_favorite DESC, status ASC, target_date ASC NULLS LAST, id DESC').all() as GoalRecord[]
+}
+
+export function saveGoal(payload: {
+  id?: number
+  title: string
+  description?: string | null
+  targetDate?: string | null
+  category?: string
+  milestones?: string | null
+  reflectionNotes?: string | null
+  progress?: number
+  status?: 'active' | 'completed' | 'archived'
+  isFavorite?: boolean
+}): GoalRecord {
+  const d = getDatabase()
+  const now = new Date().toISOString()
+  const title = (payload.title || '').trim().slice(0, 200)
+  if (!title) throw new Error('Goal title is required')
+  const progress = Math.max(0, Math.min(100, Math.round(payload.progress ?? 0)))
+
+  if (payload.id) {
+    d.prepare(`
+      UPDATE goals
+      SET title = ?, description = ?, target_date = ?, category = ?, milestones = ?,
+          reflection_notes = ?, progress = ?, status = ?, is_favorite = COALESCE(?, is_favorite), updated_at = ?
+      WHERE id = ?
+    `).run(
+      title,
+      payload.description?.trim() || null,
+      payload.targetDate || null,
+      payload.category?.trim() || 'Personal',
+      payload.milestones ?? null,
+      payload.reflectionNotes?.trim() || null,
+      progress,
+      payload.status || 'active',
+      payload.isFavorite !== undefined ? (payload.isFavorite ? 1 : 0) : null,
+      now,
+      payload.id
+    )
+    if (payload.isFavorite !== undefined) {
+      syncFavoriteRecord('goal', payload.id, Boolean(payload.isFavorite))
+    }
+    return d.prepare('SELECT * FROM goals WHERE id = ?').get(payload.id) as GoalRecord
+  }
+
+  const info = d.prepare(`
+    INSERT INTO goals (title, description, target_date, category, milestones, reflection_notes, progress, status, is_favorite, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    title,
+    payload.description?.trim() || null,
+    payload.targetDate || null,
+    payload.category?.trim() || 'Personal',
+    payload.milestones ?? null,
+    payload.reflectionNotes?.trim() || null,
+    progress,
+    payload.status || 'active',
+    payload.isFavorite ? 1 : 0,
+    now,
+    now
+  )
+  const newId = Number(info.lastInsertRowid)
+  if (payload.isFavorite) syncFavoriteRecord('goal', newId, true)
+  return d.prepare('SELECT * FROM goals WHERE id = ?').get(newId) as GoalRecord
+}
+
+export function deleteGoal(id: number): boolean {
+  const d = getDatabase()
+  syncFavoriteRecord('goal', id, false)
+  const res = d.prepare('DELETE FROM goals WHERE id = ?').run(id)
+  return res.changes > 0
+}
+
+// ----------------- Personal Backgrounds (Selah 2.0) -----------------
+
+export function listCustomBackgrounds(): BackgroundAssetRecord[] {
+  return getDatabase().prepare('SELECT * FROM backgrounds ORDER BY created_at DESC').all() as BackgroundAssetRecord[]
+}
+
+export function addCustomBackground(payload: {
+  name: string
+  filePath: string
+  category?: string
+  positionX?: number
+  positionY?: number
+  scale?: number
+  dimming?: number
+}): BackgroundAssetRecord {
+  const d = getDatabase()
+  const info = d.prepare(`
+    INSERT INTO backgrounds (name, file_path, category, position_x, position_y, scale, dimming)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    payload.name.trim().slice(0, 120) || 'Custom Background',
+    payload.filePath,
+    payload.category || 'Personal',
+    payload.positionX ?? 50,
+    payload.positionY ?? 50,
+    payload.scale ?? 100,
+    payload.dimming ?? 45
+  )
+  return d.prepare('SELECT * FROM backgrounds WHERE id = ?').get(info.lastInsertRowid) as BackgroundAssetRecord
+}
+
+export function deleteCustomBackground(id: number): BackgroundAssetRecord | null {
+  const d = getDatabase()
+  const existing = d.prepare('SELECT * FROM backgrounds WHERE id = ?').get(id) as BackgroundAssetRecord | undefined
+  if (!existing) return null
+  d.prepare('DELETE FROM backgrounds WHERE id = ?').run(id)
+  return existing
 }

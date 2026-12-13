@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { X, Clock, AlertCircle } from 'lucide-react'
 import { SubjectItem, WEEKDAYS } from '../types'
+import { SelahSelect } from './ui/SelahSelect'
+import { SelahTimePicker } from './ui/SelahTimePicker'
 
 export interface SubjectModalProps {
   isOpen: boolean
@@ -159,17 +161,12 @@ export function SubjectModal({
 
             <div className="input-group">
               <label className="input-label">Day *</label>
-              <select
-                className="select-field"
-                value={weekday}
-                onChange={e => setWeekday(Number(e.target.value))}
-              >
-                {daysToRender.map(idx => (
-                  <option key={idx} value={idx}>
-                    {WEEKDAYS[idx]}
-                  </option>
-                ))}
-              </select>
+              <SelahSelect
+                value={String(weekday)}
+                onChange={val => setWeekday(Number(val))}
+                ariaLabel="Day"
+                options={daysToRender.map(idx => ({ value: String(idx), label: WEEKDAYS[idx] }))}
+              />
             </div>
 
             <div className="form-grid-2">
@@ -177,15 +174,14 @@ export function SubjectModal({
                 <label className="input-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   <Clock size={11} color="var(--accent-purple)" /> Start Time *
                 </label>
-                <input
-                  type="time"
-                  className="input-field"
+                <SelahTimePicker
                   value={startTime}
-                  onChange={e => {
-                    setStartTime(e.target.value)
+                  onChange={val => {
+                    setStartTime(val)
                     if (errorMessage) setErrorMessage(null)
                   }}
-                  required
+                  clearable={false}
+                  ariaLabel="Start Time"
                 />
               </div>
 
@@ -193,14 +189,13 @@ export function SubjectModal({
                 <label className="input-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   <Clock size={11} color="var(--accent-purple)" /> End Time *
                 </label>
-                <input
-                  type="time"
-                  className="input-field"
+                <SelahTimePicker
                   value={endTime}
-                  onChange={e => {
-                    setEndTime(e.target.value)
+                  onChange={val => {
+                    setEndTime(val)
                     if (errorMessage) setErrorMessage(null)
                   }}
+                  ariaLabel="End Time"
                 />
               </div>
             </div>

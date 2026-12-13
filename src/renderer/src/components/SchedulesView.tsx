@@ -22,6 +22,7 @@ import {
   FileDown,
   CalendarPlus
 } from 'lucide-react'
+import { SelahSelect } from './ui/SelahSelect'
 import {
   ScheduleEvent,
   ScheduleCategory,
@@ -470,33 +471,34 @@ export function SchedulesView({ onShowMessage }: SchedulesViewProps) {
           </div>
 
           {/* Single Status Dropdown */}
-          <select
-            className="select-field"
-            style={{ padding: '0 28px 0 10px', fontSize: 12, height: 32, width: 'auto' }}
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value as 'all' | 'active' | 'completed')}
-            aria-label="Filter events by status"
-          >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="completed">Completed</option>
-          </select>
+          <div style={{ width: 124 }}>
+            <SelahSelect
+              compact
+              value={statusFilter}
+              onChange={val => setStatusFilter(val as 'all' | 'active' | 'completed')}
+              ariaLabel="Filter events by status"
+              options={[
+                { value: 'all', label: 'All Status' },
+                { value: 'active', label: 'Active' },
+                { value: 'completed', label: 'Completed' }
+              ]}
+            />
+          </div>
 
           {/* Category Dropdown */}
-          <select
-            className="select-field"
-            style={{ padding: '0 28px 0 10px', fontSize: 12, height: 32, width: 'auto' }}
-            value={selectedCategory}
-            onChange={e => setSelectedCategory(e.target.value)}
-            aria-label="Filter events by category"
-          >
-            <option value="All">All Categories</option>
-            {SCHEDULE_CATEGORIES.map(cat => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
+          <div style={{ width: 164 }}>
+            <SelahSelect
+              compact
+              searchable
+              value={selectedCategory}
+              onChange={setSelectedCategory}
+              ariaLabel="Filter events by category"
+              options={[
+                { value: 'All', label: 'All Categories' },
+                ...SCHEDULE_CATEGORIES.map(cat => ({ value: cat, label: cat }))
+              ]}
+            />
+          </div>
 
           {selectedDocId && (
             <span

@@ -1,6 +1,9 @@
 import { useState, useMemo } from 'react'
 import { X, Calendar, Clock, Sparkles } from 'lucide-react'
 import { Task, ClassItem, toDateKey } from '../types'
+import { SelahSelect } from './ui/SelahSelect'
+import { SelahDatePicker } from './ui/SelahDatePicker'
+import { SelahTimePicker } from './ui/SelahTimePicker'
 
 interface ScheduleTaskModalProps {
   isOpen: boolean
@@ -105,40 +108,39 @@ export function ScheduleTaskModal({
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 10 }}>
               <div className="input-group">
                 <label className="input-label">Date *</label>
-                <input
-                  type="date"
-                  className="input-field"
+                <SelahDatePicker
                   value={scheduledDate}
-                  onChange={e => setScheduledDate(e.target.value)}
-                  required
+                  onChange={setScheduledDate}
+                  clearable={false}
+                  ariaLabel="Date"
                 />
               </div>
 
               <div className="input-group">
                 <label className="input-label">Time Slot</label>
-                <input
-                  type="time"
-                  className="input-field"
+                <SelahTimePicker
                   value={scheduledTime}
-                  onChange={e => setScheduledTime(e.target.value)}
+                  onChange={setScheduledTime}
+                  ariaLabel="Time Slot"
                 />
               </div>
             </div>
 
             <div className="input-group">
               <label className="input-label">Planned Study Duration</label>
-              <select
-                className="select-field"
-                value={durationMinutes}
-                onChange={e => setDurationMinutes(Number(e.target.value))}
-              >
-                <option value={15}>15 minutes (Quick review)</option>
-                <option value={25}>25 minutes (1 Pomodoro)</option>
-                <option value={30}>30 minutes (Standard)</option>
-                <option value={45}>45 minutes (Deep study)</option>
-                <option value={60}>60 minutes (1 Hour)</option>
-                <option value={90}>90 minutes (1.5 Hours)</option>
-              </select>
+              <SelahSelect
+                value={String(durationMinutes)}
+                onChange={val => setDurationMinutes(Number(val))}
+                ariaLabel="Planned Study Duration"
+                options={[
+                  { value: '15', label: '15 minutes (Quick review)' },
+                  { value: '25', label: '25 minutes (1 Pomodoro)' },
+                  { value: '30', label: '30 minutes (Standard)' },
+                  { value: '45', label: '45 minutes (Deep study)' },
+                  { value: '60', label: '60 minutes (1 Hour)' },
+                  { value: '90', label: '90 minutes (1.5 Hours)' }
+                ]}
+              />
             </div>
 
             {/* Free Gaps between classes suggestions */}

@@ -4,6 +4,8 @@ export interface SubtaskItem {
   done: boolean
 }
 
+export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'archived' | 'deleted'
+
 export interface Task {
   id: number
   title: string
@@ -12,6 +14,17 @@ export interface Task {
   due_time: string | null
   priority: 'low' | 'normal' | 'high'
   completed: number
+  status?: TaskStatus
+  completed_at?: string | null
+  archived_at?: string | null
+  deleted_at?: string | null
+  is_favorite?: number
+  in_my_day_date?: string | null
+  list_id?: number | null
+  reminder_time?: string | null
+  notes?: string | null
+  attachments?: string | null
+  recurrence_parent_id?: number | null
   category: string | null
   class_id: number | null
   estimated_minutes?: number | null
@@ -21,6 +34,56 @@ export interface Task {
   total_time_spent_seconds?: number
   recurrence_rule?: string | null
   subtasks?: string | null
+  created_at: string
+}
+
+export interface TaskList {
+  id: number
+  name: string
+  group_name: string | null
+  color: string | null
+  icon: string | null
+  sort_order: number
+  created_at: string
+}
+
+export type FavoriteEntityType = 'task' | 'message' | 'reminder' | 'reflection' | 'goal'
+
+export interface UnifiedFavoriteItem {
+  favorite_id: number
+  entity_type: FavoriteEntityType
+  entity_id: number
+  title: string
+  subtitle: string | null
+  category: string | null
+  created_at: string
+  meta?: Record<string, unknown>
+}
+
+export interface GoalItem {
+  id: number
+  title: string
+  description: string | null
+  target_date: string | null
+  category: string
+  milestones: string | null
+  reflection_notes: string | null
+  progress: number
+  status: 'active' | 'completed' | 'archived'
+  is_favorite: number
+  created_at: string
+  updated_at: string
+}
+
+export interface BackgroundAsset {
+  id: number
+  name: string
+  file_path: string
+  category: string
+  position_x: number
+  position_y: number
+  scale: number
+  dimming: number
   created_at: string
 }
 
@@ -188,6 +251,8 @@ export interface CandidateScheduleEvent {
   sourcePage?: number
   confidence: 'high' | 'medium' | 'low'
   warning?: string
+  isDuplicate?: boolean
+  duplicateOfId?: number
   reminders?: Array<{ trigger_offset_minutes: number; all_day_delivery_time?: string }>
 }
 
@@ -213,6 +278,8 @@ export interface ScheduleIngestionResult {
   candidates: CandidateScheduleEvent[]
   isDuplicate?: boolean
   existingDocId?: number
+  detectedTimezone?: string | null
+  invalidEntries?: Array<{ index: number; reason: string; excerpt?: string }>
 }
 
 export interface ScheduleEventFilters {
@@ -253,7 +320,18 @@ export interface UserStreakAndBadges {
   badges: Array<{ id: string; title: string; description: string; icon: string; unlocked: boolean }>
 }
 
-export type ActiveTab = 'today' | 'timetable' | 'schedules' | 'tasks' | 'plan' | 'weekly' | 'moments' | 'settings'
+export type ActiveTab =
+  | 'today'
+  | 'important'
+  | 'planned'
+  | 'timetable'
+  | 'schedules'
+  | 'tasks'
+  | 'plan'
+  | 'weekly'
+  | 'moments'
+  | 'goals'
+  | 'settings'
 
 export type SelahCategory =
   | 'Self-worth and confidence'
@@ -291,7 +369,9 @@ export interface SelahReflection {
   prompt_id?: number | null
   prompt_question: string
   category: string
+  title?: string | null
   response_text: string
+  is_favorite?: number
   created_at: string
   updated_at: string
 }
@@ -303,6 +383,8 @@ export interface SelahReminder {
   category: string
   is_pinned: number
   is_favorite: number
+  unlock_date?: string | null
+  unlock_notified?: number
   created_at: string
   updated_at: string
 }

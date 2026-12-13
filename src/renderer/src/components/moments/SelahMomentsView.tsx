@@ -22,12 +22,9 @@ export function SelahMomentsView({
 
   return (
     <div className="selah-moments-view-container">
-      {/* 1. Top Bar: small Selah Moments label and Back to Home button */}
+      {/* Top Bar: Page Title and Back to Home button */}
       <div className="moments-view-top-bar">
-        <div className="moments-brand-pill">
-          <Sparkles size={12} className="moments-sparkle-spin" />
-          <span>SELAH MOMENTS</span>
-        </div>
+        <h1 className="moments-page-heading">Pause for a moment</h1>
 
         {onNavigateHome && (
           <button
@@ -41,10 +38,7 @@ export function SelahMomentsView({
         )}
       </div>
 
-      {/* 2. One short heading with no long subtitle */}
-      <h1 className="moments-page-heading">Pause for a moment</h1>
-
-      {/* 3. One short line for the day/mood banner with no extra description text */}
+      {/* Day/mood rhythm banner */}
       <MomentsRhythmBanner onOpenSection={setActiveSubTab} />
 
       {/* Visually Lighter Tabs */}

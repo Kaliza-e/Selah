@@ -10,12 +10,19 @@ import {
   Home,
   PanelLeftClose,
   PanelLeftOpen,
-  Sparkles
+  Sparkles,
+  Heart,
+  CalendarCheck,
+  Target
 } from 'lucide-react'
 import { Task, ClassItem, ActiveTab, ActiveTimer, toDateKey } from './types'
 import { APP_CONFIG } from '../../shared/appConfig'
+import { BUILT_IN_BACKGROUNDS } from '../../shared/backgroundLibrary'
 import { TitleBar } from './components/TitleBar'
 import { TodayView } from './components/TodayView'
+import { ImportantView } from './components/ImportantView'
+import { PlannedView } from './components/PlannedView'
+import { GoalsView } from './components/GoalsView'
 import { TimetableManager } from './components/TimetableManager'
 import { SchedulesView } from './components/SchedulesView'
 import { TasksView } from './components/TasksView'
@@ -23,6 +30,7 @@ import { TomorrowPlanner } from './components/TomorrowPlanner'
 import { WeeklyOverview } from './components/WeeklyOverview'
 import { SelahMomentsView } from './components/moments/SelahMomentsView'
 import { SettingsView } from './components/SettingsView'
+import type { BackgroundPreferences } from './components/BackgroundPersonalizationPanel'
 import { TaskModal } from './components/TaskModal'
 import { SubjectModal } from './components/SubjectModal'
 import { FocusViewModal } from './components/FocusViewModal'
@@ -59,6 +67,18 @@ export default function App() {
   const [activeTimer, setActiveTimer] = useState<ActiveTimer | null>(null)
   const [activeTimerSeconds, setActiveTimerSeconds] = useState(0)
   const [showCommandPalette, setShowCommandPalette] = useState(false)
+  const [bgPrefs, setBgPrefs] = useState<BackgroundPreferences>({
+    mode: 'none',
+    presetId: 'none',
+    customId: '',
+    customDataUrl: null,
+    dimming: 45,
+    positionX: 50,
+    positionY: 50,
+    scale: 100,
+    verseEnabled: false,
+    verseId: 'psalm-118-24'
+  })
 
   const effectiveTheme = resolveEffectiveTheme(themePref, systemPrefersDark)
 
@@ -165,6 +185,41 @@ export default function App() {
       if (isValidAccentColor(accentSetting)) {
         setAccentColor(accentSetting)
       }
+
+      // Load persistent background personalization preferences
+      const [bgMode, bgPreset, bgCustomId, bgDim, bgPosX, bgPosY, bgScale, bgVerseEn, bgVerseId] = await Promise.all([
+        api.getSetting('bg_mode'),
+        api.getSetting('bg_preset_id'),
+        api.getSetting('bg_custom_id'),
+        api.getSetting('bg_dimming'),
+        api.getSetting('bg_position_x'),
+        api.getSetting('bg_position_y'),
+        api.getSetting('bg_scale'),
+        api.getSetting('bg_verse_enabled'),
+        api.getSetting('bg_verse_id')
+      ])
+      let customDataUrl: string | null = null
+      if (bgMode === 'custom' && bgCustomId && api.listCustomBackgrounds) {
+        try {
+          const allCustom = await api.listCustomBackgrounds()
+          const match = (allCustom || []).find(b => String(b.id) === bgCustomId)
+          if (match && api.readBackgroundDataUrl) {
+            customDataUrl = await api.readBackgroundDataUrl(match.file_path)
+          }
+        } catch {}
+      }
+      setBgPrefs({
+        mode: bgMode === 'preset' || bgMode === 'custom' ? bgMode : 'none',
+        presetId: bgPreset || 'none',
+        customId: bgCustomId || '',
+        customDataUrl,
+        dimming: bgDim ? Number(bgDim) : 45,
+        positionX: bgPosX ? Number(bgPosX) : 50,
+        positionY: bgPosY ? Number(bgPosY) : 50,
+        scale: bgScale ? Number(bgScale) : 100,
+        verseEnabled: bgVerseEn === 'true',
+        verseId: bgVerseId || 'psalm-118-24'
+      })
     } catch (err) {
       console.error('Failed to load data:', err)
       showToast(`Could not load saved data. Restart ${APP_CONFIG.name} and try again.`, undefined, 6000)
@@ -302,6 +357,27 @@ export default function App() {
     await window.hello11824.setSetting('user_name', name.trim())
   }, [])
 
+  const handleChangeBgPrefs = useCallback(async (next: BackgroundPreferences) => {
+    setBgPrefs(next)
+    await Promise.all([
+      window.hello11824.setSetting('bg_mode', next.mode),
+      window.hello11824.setSetting('bg_preset_id', next.presetId),
+      window.hello11824.setSetting('bg_custom_id', next.customId),
+      window.hello11824.setSetting('bg_dimming', String(next.dimming)),
+      window.hello11824.setSetting('bg_position_x', String(next.positionX)),
+      window.hello11824.setSetting('bg_position_y', String(next.positionY)),
+      window.hello11824.setSetting('bg_scale', String(next.scale)),
+      window.hello11824.setSetting('bg_verse_enabled', String(next.verseEnabled)),
+      window.hello11824.setSetting('bg_verse_id', next.verseId)
+    ])
+  }, [])
+
+  const handleToggleFavoriteTask = useCallback(async (task: Task) => {
+    const next = await window.hello11824.toggleFavorite?.('task', task.id)
+    await refreshTasks()
+    showToast(next ? 'Added to Important & Favorites' : 'Removed from Important & Favorites')
+  }, [refreshTasks, showToast])
+
   const handleToggleTask = useCallback(
     async (task: Task) => {
       const nextCompleted = !Boolean(task.completed)
@@ -382,13 +458,13 @@ export default function App() {
 
   const handleTaskCompleted = useCallback(
     async (task: Task, timeSpentSeconds: number) => {
-      await window.hello11824.updateTask(task.id, { completed: true })
+      await window.hello11824.toggleTask(task.id, true)
       await refreshTasks()
       const mins = Math.round(timeSpentSeconds / 60)
-      showToast(`Completed "${task.title}" (${mins}m studied).`, {
+      showToast(`Completed "${task.title}" (${mins}m studied)`, {
         label: 'Undo',
         onAction: async () => {
-          await window.hello11824.updateTask(task.id, { completed: false })
+          await window.hello11824.undoMarkTaskDone(task.id)
           await refreshTasks()
         }
       }, 5000)
@@ -407,8 +483,51 @@ export default function App() {
 
   const isCompactMode = widgetMode === 'compact'
 
+  const activeBgPreset = bgPrefs.mode === 'preset'
+    ? BUILT_IN_BACKGROUNDS.find(b => b.id === bgPrefs.presetId) || null
+    : null
+
+  const activeBgImage =
+    bgPrefs.mode === 'custom'
+      ? bgPrefs.customDataUrl
+      : activeBgPreset?.svgDataUri || null
+
+  const hasActiveBg = Boolean(activeBgImage)
+  // Calibrate scrim opacity: ensure strong readability even if a light image is used in dark mode or vice versa
+  const scrimOpacity = Math.max(0.28, Math.min(0.88, bgPrefs.dimming / 100))
+
   return (
-    <div className={`widget-window mode-${widgetMode}`} data-theme={effectiveTheme}>
+    <div
+      className={`widget-window mode-${widgetMode} ${hasActiveBg ? 'has-bg-active' : ''}`}
+      data-theme={effectiveTheme}
+      data-has-bg={hasActiveBg ? 'true' : 'false'}
+      style={{ position: 'relative', isolation: 'isolate' }}
+    >
+      {/* Layer 1 & 2: Global Background & Readability Scrim (strictly behind Layer 3+ UI) */}
+      {hasActiveBg && activeBgImage && (
+        <>
+          <div
+            className="selah-bg-layer"
+            aria-hidden="true"
+            style={{
+              backgroundImage: `url("${activeBgImage}")`,
+              backgroundPosition: `${bgPrefs.positionX}% ${bgPrefs.positionY}%`,
+              backgroundSize: bgPrefs.scale > 100 ? `${bgPrefs.scale}%` : 'cover'
+            }}
+          />
+          <div
+            className="selah-bg-scrim"
+            aria-hidden="true"
+            style={{
+              background:
+                effectiveTheme === 'dark'
+                  ? `rgba(18, 14, 28, ${scrimOpacity})`
+                  : `rgba(247, 244, 238, ${scrimOpacity})`
+            }}
+          />
+        </>
+      )}
+
       {/* Titlebar with real brand icon and theme switcher */}
       <TitleBar
         pinned={pinned}
@@ -467,10 +586,30 @@ export default function App() {
                 type="button"
                 className={`sidebar-nav-item ${activeTab === 'today' ? 'active' : ''}`}
                 onClick={() => setActiveTab('today')}
-                title="Home"
-                aria-label="Home"
+                title="My Day"
+                aria-label="My Day"
               >
-                <Home size={16} /> <span className="sidebar-nav-label">Home</span>
+                <Home size={16} /> <span className="sidebar-nav-label">My Day</span>
+              </button>
+
+              <button
+                type="button"
+                className={`sidebar-nav-item ${activeTab === 'important' ? 'active' : ''}`}
+                onClick={() => setActiveTab('important')}
+                title="Important & Favorites"
+                aria-label="Important"
+              >
+                <Heart size={16} /> <span className="sidebar-nav-label">Important</span>
+              </button>
+
+              <button
+                type="button"
+                className={`sidebar-nav-item ${activeTab === 'planned' ? 'active' : ''}`}
+                onClick={() => setActiveTab('planned')}
+                title="Planned Schedule"
+                aria-label="Planned"
+              >
+                <CalendarCheck size={16} /> <span className="sidebar-nav-label">Planned</span>
               </button>
 
               <button
@@ -491,6 +630,16 @@ export default function App() {
                 aria-label="Tasks"
               >
                 <ListTodo size={16} /> <span className="sidebar-nav-label">Tasks</span>
+              </button>
+
+              <button
+                type="button"
+                className={`sidebar-nav-item ${activeTab === 'goals' ? 'active' : ''}`}
+                onClick={() => setActiveTab('goals')}
+                title="Goals & Intentions"
+                aria-label="Goals"
+              >
+                <Target size={16} /> <span className="sidebar-nav-label">Goals</span>
               </button>
 
               <button
@@ -650,6 +799,31 @@ export default function App() {
               </div>
             )}
 
+            {activeTab === 'important' && (
+              <ImportantView
+                onRefreshTasks={refreshTasks}
+                onShowMessage={showToast}
+              />
+            )}
+
+            {activeTab === 'planned' && (
+              <PlannedView
+                tasks={tasks}
+                today={today}
+                onToggleTask={handleToggleTask}
+                onOpenTaskModal={() => {
+                  setEditingTask(null)
+                  setShowGlobalTaskModal(true)
+                }}
+                onOpenTaskDetails={handleOpenTaskForEdit}
+                onToggleFavorite={handleToggleFavoriteTask}
+              />
+            )}
+
+            {activeTab === 'goals' && (
+              <GoalsView onShowMessage={showToast} />
+            )}
+
             {activeTab === 'weekly' && (
               <WeeklyOverview
                 today={today}
@@ -683,6 +857,8 @@ export default function App() {
                 onUiScaleChange={handleSetUiScale}
                 userName={userName}
                 onUserNameChange={handleSetUserName}
+                bgPrefs={bgPrefs}
+                onChangeBgPrefs={handleChangeBgPrefs}
                 onRefreshAll={async () => {
                   await Promise.all([refreshTasks(), refreshClasses()])
                 }}

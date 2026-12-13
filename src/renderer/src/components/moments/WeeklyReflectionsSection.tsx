@@ -9,9 +9,11 @@ import {
   Sparkles,
   ChevronRight,
   Edit3,
-  Clock
+  Clock,
+  Heart
 } from 'lucide-react'
 import { SelahPrompt, SelahReflection, toDateKey } from '../../types'
+import { SelahConfirmDialog } from '../ui/SelahConfirmDialog'
 
 const REFLECTION_CATEGORIES = [
   'All',
@@ -52,6 +54,7 @@ export function WeeklyReflectionsSection({ onShowMessage }: WeeklyReflectionsSec
   const [selectedWeekFilter, setSelectedWeekFilter] = useState<'current' | 'all'>('all')
   const [savedSuccessMessage, setSavedSuccessMessage] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null)
 
   const loadData = useCallback(async () => {
     try {
@@ -145,18 +148,36 @@ export function WeeklyReflectionsSection({ onShowMessage }: WeeklyReflectionsSec
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const handleDeleteReflection = async (id: number) => {
-    if (!window.confirm('Delete this reflection entry?')) return
+  const handleDeleteReflection = (id: number) => {
+    setDeleteTargetId(id)
+  }
+
+  const confirmDeleteReflection = async () => {
+    if (deleteTargetId === null) return
     try {
-      await window.hello11824.deleteMomentsReflection(id)
-      setReflections(prev => prev.filter(r => r.id !== id))
-      if (editingReflectionId === id) {
+      await window.hello11824.deleteMomentsReflection(deleteTargetId)
+      setReflections(prev => prev.filter(r => r.id !== deleteTargetId))
+      if (editingReflectionId === deleteTargetId) {
         setEditingReflectionId(null)
         setResponseText('')
       }
-      onShowMessage?.('Reflection deleted.')
+      onShowMessage?.('Reflection deleted')
     } catch (err) {
       console.error('Failed to delete reflection:', err)
+    } finally {
+      setDeleteTargetId(null)
+    }
+  }
+
+  const handleToggleFavoriteReflection = async (id: number) => {
+    try {
+      const nextFav = await window.hello11824.toggleMomentsReflectionFavorite?.(id)
+      setReflections(prev =>
+        prev.map(r => (r.id === id ? { ...r, is_favorite: nextFav ? 1 : 0 } : r))
+      )
+      onShowMessage?.(nextFav ? 'Reflection saved to favorites' : 'Removed from favorites')
+    } catch {
+      // ignore
     }
   }
 
@@ -184,7 +205,7 @@ export function WeeklyReflectionsSection({ onShowMessage }: WeeklyReflectionsSec
         <div className="moments-writing-header">
           <div className="moments-writing-badge">
             <PenTool size={13} />
-            <span>{editingReflectionId ? 'EDITING REFLECTION' : 'WEEKLY REFLECTION SPACE'}</span>
+            <span>{editingReflectionId ? 'Editing Reflection' : 'Weekly Reflection Space'}</span>
           </div>
           {activePrompt?.theme && (
             <span className="moments-theme-pill">{activePrompt.theme}</span>
@@ -327,6 +348,14 @@ export function WeeklyReflectionsSection({ onShowMessage }: WeeklyReflectionsSec
                         <div className="moments-card-actions">
                           <button
                             type="button"
+                            className={`moments-mini-action-btn ${refl.is_favorite ? 'fav-active' : ''}`}
+                            title={refl.is_favorite ? 'Remove from favorites' : 'Save to favorites'}
+                            onClick={() => handleToggleFavoriteReflection(refl.id)}
+                          >
+                            <Heart size={13} fill={refl.is_favorite ? 'currentColor' : 'none'} />
+                          </button>
+                          <button
+                            type="button"
                             className="moments-mini-action-btn"
                             title="Edit reflection"
                             onClick={() => handleEditReflection(refl)}
@@ -354,6 +383,16 @@ export function WeeklyReflectionsSection({ onShowMessage }: WeeklyReflectionsSec
           </div>
         )}
       </div>
+
+      <SelahConfirmDialog
+        isOpen={deleteTargetId !== null}
+        title="Delete Reflection"
+        message="Are you sure you want to delete this reflection entry?"
+        confirmLabel="Delete"
+        destructive
+        onConfirm={confirmDeleteReflection}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </div>
   )
 }

@@ -1,0 +1,23 @@
+{
+  "name": "Selah",
+  "short_name": "Selah",
+  "description": "Christian productivity, planning, reflection, and personal growth companion",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#120e1c",
+  "theme_color": "#120e1c",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./favicon.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    }
+  ]
+}

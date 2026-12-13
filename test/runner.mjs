@@ -61,7 +61,9 @@ run({
     resolve('test/durationAndMigration.test.mjs'),
     resolve('test/phase7Features.test.mjs'),
     resolve('test/selahMoments.test.mjs'),
-    resolve('test/fullAuditE2E.test.mjs')
+    resolve('test/fullAuditE2E.test.mjs'),
+    resolve('test/coreReliability.test.mjs'),
+    resolve('test/designRulesAndUiAudit.test.mjs')
   ]
 })
   .on('test:fail', () => {

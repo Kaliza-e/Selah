@@ -2,6 +2,18 @@ import { z } from 'zod'
 
 // Task schemas
 export const TaskPrioritySchema = z.enum(['low', 'normal', 'high'])
+export const TaskStatusSchema = z.enum(['pending', 'in_progress', 'completed', 'archived', 'deleted'])
+
+const RecurrenceRuleSchema = z
+  .string()
+  .trim()
+  .refine(
+    val =>
+      ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'].includes(val.toLowerCase()) ||
+      /^every:\d+:(days|weeks|months)$/i.test(val) ||
+      /^weekdays:[0-6](?:,[0-6])*$/i.test(val),
+    'Invalid recurrence rule'
+  )
 
 export const TaskCreateSchema = z.object({
   title: z.string().trim().min(1, 'Task title cannot be empty').max(240, 'Task title too long'),
@@ -9,12 +21,19 @@ export const TaskCreateSchema = z.object({
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Due date must be YYYY-MM-DD').optional().nullable(),
   dueTime: z.string().regex(/^\d{2}:\d{2}$/, 'Due time must be HH:mm').optional().nullable(),
   priority: TaskPrioritySchema.default('normal'),
+  status: TaskStatusSchema.optional(),
+  isFavorite: z.boolean().optional(),
+  inMyDayDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
+  listId: z.number().int().positive().optional().nullable(),
+  reminderTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
+  notes: z.string().max(10000).optional().nullable(),
+  attachments: z.string().max(20000).optional().nullable(),
   category: z.string().trim().max(100).optional().nullable(),
   classId: z.number().int().positive().optional().nullable(),
   estimatedMinutes: z.number().int().min(1).max(1440).optional().nullable(),
   scheduledDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
   scheduledTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
-  recurrenceRule: z.enum(['daily', 'weekdays', 'weekly', 'monthly']).optional().nullable(),
+  recurrenceRule: RecurrenceRuleSchema.optional().nullable(),
   subtasks: z.string().max(10000).optional().nullable()
 })
 
@@ -25,12 +44,19 @@ export const TaskUpdateSchema = z.object({
   dueTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
   priority: TaskPrioritySchema.optional(),
   completed: z.boolean().optional(),
+  status: TaskStatusSchema.optional(),
+  isFavorite: z.boolean().optional(),
+  inMyDayDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
+  listId: z.number().int().positive().optional().nullable(),
+  reminderTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
+  notes: z.string().max(10000).optional().nullable(),
+  attachments: z.string().max(20000).optional().nullable(),
   category: z.string().trim().max(100).optional().nullable(),
   classId: z.number().int().positive().optional().nullable(),
   estimatedMinutes: z.number().int().min(1).max(1440).optional().nullable(),
   scheduledDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
   scheduledTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
-  recurrenceRule: z.enum(['daily', 'weekdays', 'weekly', 'monthly']).optional().nullable(),
+  recurrenceRule: RecurrenceRuleSchema.optional().nullable(),
   subtasks: z.string().max(10000).optional().nullable()
 })
 

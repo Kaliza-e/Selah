@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { X, Save, Pin, Heart } from 'lucide-react'
 import { SelahReminder } from '../../types'
+import { SelahSelect } from '../ui/SelahSelect'
+import { SelahDatePicker } from '../ui/SelahDatePicker'
 
 const REMINDER_CATEGORIES = [
   'Personal Affirmation',
@@ -23,6 +25,7 @@ interface ReminderModalProps {
     category: string
     isPinned: boolean
     isFavorite: boolean
+    unlockDate?: string | null
   }) => Promise<void>
 }
 
@@ -38,6 +41,7 @@ export function ReminderModal({
   const [category, setCategory] = useState('Personal Affirmation')
   const [isPinned, setIsPinned] = useState(false)
   const [isFavorite, setIsFavorite] = useState(false)
+  const [unlockDate, setUnlockDate] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -48,12 +52,14 @@ export function ReminderModal({
       setCategory(initialData.category || 'Personal Affirmation')
       setIsPinned(Boolean(initialData.is_pinned))
       setIsFavorite(Boolean(initialData.is_favorite))
+      setUnlockDate(initialData.unlock_date || '')
     } else {
       setTitle('')
       setContent('')
       setCategory('Personal Affirmation')
       setIsPinned(false)
       setIsFavorite(false)
+      setUnlockDate('')
     }
     setError(null)
   }, [initialData, isOpen])
@@ -79,7 +85,8 @@ export function ReminderModal({
         content: content.trim(),
         category,
         isPinned,
-        isFavorite
+        isFavorite,
+        unlockDate: category === 'Message to Future Self' && unlockDate ? unlockDate : null
       })
       onClose()
     } catch (err: any) {
@@ -137,19 +144,26 @@ export function ReminderModal({
               <label className="input-label" htmlFor="reminder-category">
                 Category
               </label>
-              <select
+              <SelahSelect
                 id="reminder-category"
-                className="select-field"
                 value={category}
-                onChange={e => setCategory(e.target.value)}
-              >
-                {REMINDER_CATEGORIES.map(cat => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+                onChange={setCategory}
+                ariaLabel="Category"
+                options={REMINDER_CATEGORIES.map(cat => ({ value: cat, label: cat }))}
+              />
             </div>
+
+            {category === 'Message to Future Self' && (
+              <div className="input-group">
+                <label className="input-label">Opening Date (Sealed until this date)</label>
+                <SelahDatePicker
+                  value={unlockDate}
+                  onChange={setUnlockDate}
+                  placeholder="Choose future opening date"
+                  ariaLabel="Opening Date"
+                />
+              </div>
+            )}
 
             <div className="input-group">
               <label className="input-label" htmlFor="reminder-content">

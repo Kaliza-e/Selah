@@ -19,6 +19,9 @@ import {
   CandidateScheduleEvent,
   ScheduleIngestionResult
 } from '../types'
+import { SelahSelect } from './ui/SelahSelect'
+import { SelahDatePicker } from './ui/SelahDatePicker'
+import { SelahTimePicker } from './ui/SelahTimePicker'
 
 interface ScheduleReviewModalProps {
   isOpen: boolean
@@ -332,18 +335,15 @@ export function ScheduleReviewModal({
                     />
 
                     {/* Category Selector */}
-                    <select
-                      value={item.category}
-                      onChange={e => handleUpdateCandidate(originalIndex, { category: e.target.value as ScheduleCategory })}
-                      className="inline-select"
-                      style={{ fontSize: 11, padding: '3px 8px', borderRadius: 6 }}
-                    >
-                      {SCHEDULE_CATEGORIES.map(cat => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
+                    <div style={{ width: 148 }}>
+                      <SelahSelect
+                        compact
+                        value={item.category}
+                        onChange={val => handleUpdateCandidate(originalIndex, { category: val as ScheduleCategory })}
+                        ariaLabel="Event category"
+                        options={SCHEDULE_CATEGORIES.map(cat => ({ value: cat, label: cat }))}
+                      />
+                    </div>
 
                     {/* Delete action */}
                     <button
@@ -361,24 +361,25 @@ export function ScheduleReviewModal({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <Calendar size={12} color="var(--accent-cyan)" />
                       <span>Start:</span>
-                      <input
-                        type="date"
-                        value={item.startDate}
-                        onChange={e => handleUpdateCandidate(originalIndex, { startDate: e.target.value })}
-                        className="inline-date-input"
-                        style={{ fontSize: 11, padding: '2px 6px', borderRadius: 4 }}
-                      />
+                      <div style={{ width: 138 }}>
+                        <SelahDatePicker
+                          value={item.startDate}
+                          onChange={val => handleUpdateCandidate(originalIndex, { startDate: val })}
+                          clearable={false}
+                          ariaLabel="Start date"
+                        />
+                      </div>
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span>End:</span>
-                      <input
-                        type="date"
-                        value={item.endDate || item.startDate}
-                        onChange={e => handleUpdateCandidate(originalIndex, { endDate: e.target.value })}
-                        className="inline-date-input"
-                        style={{ fontSize: 11, padding: '2px 6px', borderRadius: 4 }}
-                      />
+                      <div style={{ width: 138 }}>
+                        <SelahDatePicker
+                          value={item.endDate || item.startDate}
+                          onChange={val => handleUpdateCandidate(originalIndex, { endDate: val })}
+                          ariaLabel="End date"
+                        />
+                      </div>
                     </div>
 
                     {/* All-Day or Time */}
@@ -392,23 +393,23 @@ export function ScheduleReviewModal({
                     </label>
 
                     {!item.isAllDay && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <Clock size={12} />
-                        <input
-                          type="time"
-                          value={item.startTime || ''}
-                          onChange={e => handleUpdateCandidate(originalIndex, { startTime: e.target.value })}
-                          className="inline-date-input"
-                          style={{ fontSize: 11, padding: '2px 6px' }}
-                        />
-                        <span>-</span>
-                        <input
-                          type="time"
-                          value={item.endTime || ''}
-                          onChange={e => handleUpdateCandidate(originalIndex, { endTime: e.target.value })}
-                          className="inline-date-input"
-                          style={{ fontSize: 11, padding: '2px 6px' }}
-                        />
+                        <div style={{ width: 118 }}>
+                          <SelahTimePicker
+                            value={item.startTime || ''}
+                            onChange={val => handleUpdateCandidate(originalIndex, { startTime: val })}
+                            ariaLabel="Start time"
+                          />
+                        </div>
+                        <span>–</span>
+                        <div style={{ width: 118 }}>
+                          <SelahTimePicker
+                            value={item.endTime || ''}
+                            onChange={val => handleUpdateCandidate(originalIndex, { endTime: val })}
+                            ariaLabel="End time"
+                          />
+                        </div>
                       </div>
                     )}
 
